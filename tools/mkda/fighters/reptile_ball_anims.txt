@@ -1,0 +1,5 @@
+# Reptile's own Deadly Alliance ball anims over Kira's (slots keep Kira's names). Kira's roll
+# native waits for type-6 event markers, added here at the frames Kira's anims have them.
+F_kanoball_a.mka = F_reptile_ball_into @ $MKDA/reptile.ssf events=0:10,5:-1,10:10
+F_kanoball_b.mka = F_reptile_ball_loop @ $MKDA/reptile.ssf
+F_kanoball_c.mka = F_reptile_ball_out. @ $MKDA/reptile.ssf events=0:-1,18:7,40:-1

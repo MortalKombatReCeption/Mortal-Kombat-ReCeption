@@ -1,0 +1,42 @@
+# Reptile's pause-menu move list (movelist.py spec). Category = style slot (0 Hung Gar, 1 Crab,
+# 2 Kirehashi), 3 = special moves.
+copy 0 = orig/mkd/art/baraka.ssf 1
+# Crab: names and inputs from MK: Deadly Alliance's move list (movelist_data.ssf), translated
+# style module tools/mkda/style_translate.py (throw/reversal lines left out, like MKD style pages;
+# Reptilian Rage's trailing style change ",R" is not translated)
+move 1 UPWARD ELBOW STRIKE = X
+move 1 SPINNING ELBOW STRIKE = :+X
+move 1 LOW PUNCH = {+X
+move 1 RIDGE HAND SWIPE = Y
+move 1 DUAL UPPERCUT = :+Y
+move 1 LOW DUAL UPPERCUT = {+Y
+move 1 SPINNING BACK KICK = A
+move 1 HOOKING SWEEP = :+A
+move 1 LOW SNAP PUNCH = {+A
+move 1 MID HOOK KICK = B
+move 1 LOW HOOK KICK = {+B
+move 1 BOILING WATER = :+X,A
+move 1 CRAB CRAWLS ON SAND = X,X,A
+move 1 CLAWS OF FURY = X,X,X
+move 1 REPTILIAN RAGE = X,X,:+Y
+# Kirehashi (sword): from MKDA's move list, translated on Quan Chi's broadsword.mko (impale left out)
+move 2 DOWNWARD SLASH = X
+move 2 CIRCULAR SWING = :+X
+move 2 THE CUTTER = (+X
+move 2 LOW LUNGE = {+X
+move 2 SIDE SLASH = Y
+move 2 SPINNING SLASH = :+Y
+move 2 BLADE CHOP = {+Y
+move 2 UPWARD SLASH = A
+move 2 LOW SWIPE = :+A
+move 2 LOW POKE = {+A
+move 2 MID LUNGE = B
+move 2 BLADE SMASH = :+B
+move 2 SPINNING BLADE = {+B
+move 2 DEAD END = Y,Y
+move 2 REPTILIAN SLICE = A,A
+move 2 SHREDDER = :+Y,:+Y
+move 2 RIP TORE = X,:+Y,:+Y
+move 3 ACID SPIT = :,/+X
+move 3 LIZARD BALL = /,{+B
+move 3 HEAD BITE FATALITY = /,:,/,{+Y

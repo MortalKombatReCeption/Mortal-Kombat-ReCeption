@@ -1,0 +1,198 @@
+a7299	64 d9 45 0c	flds   %fs:0xc(%ebp)
+118399	64 83 11 00	adcl   $0x0,%fs:(%ecx)
+1856a8	64 d8 1d 94 17 38 00	fcomps %fs:0x381794
+185740	64 d8 1d a4 15 38 00	fcomps %fs:0x3815a4
+1e6d41	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+1eb2b5	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+1eb3c1	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+1eb3dd	64 a1 28 00 00 00	mov    %fs:0x28,%eax
+1eb3e3	64 8b 3d 04 00 00 00	mov    %fs:0x4,%edi
+1ed120	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+1ed16c	64 a1 28 00 00 00	mov    %fs:0x28,%eax
+1ed239	64 0f b6 05 24 00 00	movzbl %fs:0x24,%eax
+1ed245	64 a1 28 00 00 00	mov    %fs:0x28,%eax
+1ed262	64 a1 28 00 00 00	mov    %fs:0x28,%eax
+280f1a	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+28a377	64	mov    %ecx,%fs:0x0
+28a404	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28b5aa	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28b5b1	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28b69c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28bf41	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28bf85	64 89 0d 00 00	mov    %ecx,%fs:0x0
+28c547	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28c54e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28c592	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28c83a	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28c841	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28ca54	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28ca98	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28caba	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28cac1	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28cc86	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cd3a	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cd8e	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cda7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28cdae	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28ce02	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cec7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28cece	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28cf09	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cf27	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28cf2e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28cfb4	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28cfe8	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28d0a7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28d0ae	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28d0f7	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28d127	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28d12e	64 89 25 00	mov    %esp,%fs:0x0
+28e467	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28e46e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28e4cd	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28e4e0	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28e4ee	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28e5fc	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28e610	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28e61e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28e72c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28e747	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28e74e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28e7ad	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28e7c0	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+28e7ce	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+28e885	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28ea2b	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28ea5d	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+28ea85	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+291f0f	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+291fc1	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292015	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+29208a	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+292091	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2924bb	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2924e7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2924ee	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292529	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292547	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+29254e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+29294d	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292997	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+29299e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292a30	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292a47	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+292a4e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292a91	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292b4c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292b62	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+292b6e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292e73	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292e87	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+292e8e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292efb	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292f37	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+292f3e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+292f57	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+292fbb	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+29302c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+29304b	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+293c9d	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2949b7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2949be	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+294a2b	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294a77	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+294a7e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+294ac6	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294c37	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+294c3e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+294c5f	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294ca8	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294d2a	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294d64	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+294db7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+294dbe	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+294e65	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+296ab7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+296abe	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+296b1c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+296b37	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+296b3e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+296b83	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+296d87	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+296d8e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+296eef	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297527	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+29752e	64 89 25 00 00	mov    %esp,%fs:0x0
+2975b7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2975be	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+29768b	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297890	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2978f0	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2978fe	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+297986	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2979a9	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297a14	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297a2e	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297f57	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297f7a	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+297fff	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+29940e	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+29946d	64 3b 35 00 00 00 00	cmp    %fs:0x0,%esi
+29bf0f	64 8b 1d 00 00 00 00	mov    %fs:0x0,%ebx
+29bf18	64 a3 00 00 00 00	mov    %eax,%fs:0x0
+29bf40	64 8b 35 00 00 00 00	mov    %fs:0x0,%esi
+29bf70	64 8b 3d 00 00 00 00	mov    %fs:0x0,%edi
+29bf7c	64 89 1d 00	mov    %ebx,%fs:0x0
+29c2d2	64 a3 00 00 00 00	mov    %eax,%fs:0x0
+2a3b94	64 8b 0d 04 00 00 00	mov    %fs:0x4,%ecx
+2a3c56	64 8b 0d 04 00 00 00	mov    %fs:0x4,%ecx
+2a3c65	64 ff 35 00 00 00 00	push   %fs:0x0
+2a3c81	64 8f 05 00 00 00 00	pop    %fs:0x0
+2a3c94	64 8b 0d 04 00 00 00	mov    %fs:0x4,%ecx
+2a3caa	64 a1 28 00 00 00	mov    %fs:0x28,%eax
+2a5197	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2a519e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2a51f3	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2a6f12	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2a7497	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2a749e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2a7528	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2a7547	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2a754e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2a7592	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2a75a7	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2a75ae	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2a768c	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2a7950	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2a7963	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2a7a7d	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+2af904	64 a1 58 00 00 00	mov    %fs:0x58,%eax
+2afcdb	64 a1 58 00 00 00	mov    %fs:0x58,%eax
+2e4b33	64 a1 00 00 00 00	mov    %fs:0x0,%eax
+2e4b3e	64 89 25 00 00 00 00	mov    %esp,%fs:0x0
+2f91b4	64 3a 20	cmp    %fs:(%eax),%ah
+2f91dc	64 20 61 6e	and    %ah,%fs:0x6e(%ecx)
+304b7a	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+305ff6	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+30a90e	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+30a97d	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+30a995	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+30ab22	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+30aba3	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+3151bb	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+315f35	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+316079	64 89 0d 00 00 00 00	mov    %ecx,%fs:0x0
+3176b0	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+3176dc	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+317a68	64 20 2d 2d 2d 2d 2d	and    %ch,%fs:0x2d2d2d2d
+317ed0	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+317efc	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+3181ad	64 20 2d 2d 2d 2d 2d	and    %ch,%fs:0x2d2d2d2d
+31828d	64 29 3b	sub    %edi,%fs:(%ebx)
+318972	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+318bbf	65 64 20 69 6e	gs and %ch,%fs:0x6e(%ecx)
+318f7d	64 69 72 65 63 74 69	imul   $0x76697463,%fs:0x65(%edx),%esi
+318f8a	64 69 66 00 00 00 65	imul   $0x6c650000,%fs:0x0(%esi),%esp
+318fd7	64 20 43 6f	and    %al,%fs:0x6f(%ebx)
+32bd8a	64 a1 20 00 00 00	mov    %fs:0x20,%eax
+33f3a7	64 a1 20 00 00 00	mov    %fs:0x20,%eax

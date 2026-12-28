@@ -1,0 +1,81 @@
+{
+"Ashrah/ashrah_harikari": {
+"status": "ok"
+},
+"Baraka/baraka_harikari": {
+"status": "ok"
+},
+"Bo' Rai Cho/boraicho_harikari": {
+"status": "ok"
+},
+"Dairou/backbreak_harikari": {
+"status": "ok"
+},
+"Darrius/cassius_harikari": {
+"status": "ok"
+},
+"Ermac/headslam_harikari": {
+"status": "ok"
+},
+"Havik/skab_harikari": {
+"status": "ok"
+},
+"Hotaru/headrip_harikari": {
+"status": "ok"
+},
+"Jade/jade_harikari": {
+"status": "ok"
+},
+"Kabal/kabal_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kenshi/subokai_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kira/kira_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kobra/heartrip_harikari": {
+"status": "ok"
+},
+"Li Mei/limei_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Liu Kang/liukang_harikari": {
+"status": "ok"
+},
+"Mileena/mileena_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Nightwolf/nightwolf_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Noob - Smoke/noob_harikari": {
+"status": "ok"
+},
+"Raiden/raiden_harikari": {
+"status": "ok"
+},
+"Scorpion/neckbreak_harikari": {
+"status": "ok"
+},
+"Shujinko/shujinko_harikari": {
+"note": "crashed the game when tested on another fighter (EIP 0013DF92)",
+"status": "blocked"
+},
+"Sindel/swandive_harikari": {
+"status": "ok"
+},
+"Sub-Zero/subzero_harikari": {
+"status": "ok"
+},
+"Tanya/tanya_harikari": {
+"status": "ok"
+}
+}

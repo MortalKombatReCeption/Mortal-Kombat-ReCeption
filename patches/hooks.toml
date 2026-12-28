@@ -1,0 +1,28 @@
+# Hooks applied by tools/build.py. Addresses are Deception (4D570019, XDK 5849) VAs.
+
+# Only XInputGetState call in the game (inside the pad-poll routine FUN_001c52f0).
+[[call]]
+at = 0x001C54D7
+to = "mod_XInputGetState"
+expect = "e8 f0 3a 1b 00"
+
+# p_select per-frame loop bottom (runs every frame regardless of player state).
+[[midhook]]
+at = 0x00179D49
+to = "mod_pselect_frame"
+size = 10
+expect = "c7 05 d0 f3 5f 00 00 00 80 3f"
+
+# FUN_0017ac60: map select-screen slot index -> master character ID.
+[[jmp]]
+at = 0x0017AC60
+to = "mod_slot_to_char"
+size = 5
+expect = "55 8b ec 83 7d"
+
+# FUN_0017c7f0: character lock check (returns 0=unlocked, 1=locked).
+[[jmp]]
+at = 0x0017C7F0
+to = "mod_is_char_locked"
+size = 6
+expect = "55 8b ec 83 ec 1c"

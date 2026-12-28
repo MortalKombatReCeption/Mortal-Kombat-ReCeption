@@ -1,0 +1,50 @@
+# build output
+build/
+*.o
+*.AppImage
+*.AppDir/
+__pycache__/
+*.pyc
+
+# game files and anything made from them: never commit these (you need your own discs)
+orig/
+save/
+mods/
+KFighters/
+arena_projects/
+bugreports/
+dump/
+screenshots/
+cache/
+_import_work/
+*.xbe
+*.iso
+*.rvz
+*.wia
+*.ssf
+*.sec
+*.mko
+*.mka
+*.mbx
+*.msx
+*.sfd
+
+# Windows build downloads (docs/BUILDING.md lists them)
+third_party/win/
+
+# local settings and logs
+mkd_launcher.json
+mkd_cheats.ini
+*.log
+backups/
+
+# research output (decompiled game code stays local)
+ghidra/proj/
+ghidra/out/
+ghidra/ghidra_*/
+ghidra/*.zip
+docs/arena_engine/*.c
+
+# built Windows programs
+*.exe
+*.dll

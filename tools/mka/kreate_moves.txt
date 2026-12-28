@@ -1,0 +1,197 @@
+; moves of Deception's own fighters that work on any fighter (tools/editor/data/transplant_check.json), and whose voice a
+; kreated fighter can use. kind|fighter|name|script function|input window|input for the move list|button|directions
+special|Ashrah|SPIN CYCLE|ashrah_vertical_spin|25|{,(+A|a|down up
+special|Ashrah|NATURE'S TORPEDO|ashrah_horizontal_spin|25|/,/+B|b|forward forward
+special|Baraka|CHOP CHOP BLADES|baraka_slash|25|{,(+A|a|down up
+special|Baraka|MUTANT BLADES|baraka_charge|25|/,/+A|a|forward forward
+special|Bo' Rai Cho|MONKEY FLIPS|super_slinky|25|{,:+X|x|down back
+special|Bo' Rai Cho|PUKE PUDDLE|belly_vomit|25|:,/+Y|y|back forward
+special|Bo' Rai Cho|EARTHQUAKE|sumo_stomp|25|{,(+A|a|down up
+special|Bo' Rai Cho|BELLY BASH|belly_bump|25|/,/+B|b|forward forward
+special|Dairou|TOMBSTONE DROP|dairou_thump|35|/,:,{+X|x|forward back down
+special|Dairou|IRON LEG|dairou_leg_projectile|25|{,:+Y|y|down back
+special|Dairou|STEALTHY SHADOWS|dairou_switch_a_roo|30|{,(+A|a|down up
+special|Darrius|CHEST CRUNCHER|cassius_dodge_propel|25|:,/+X|x|back forward
+special|Darrius|TRICKY BLAST|cassius_projectile|25|:,/+Y|y|back forward
+special|Darrius|TARGET PRACTICE|cassius_low_lunge|25|{,/+A|a|down forward
+special|Ermac|HADO-ENERGY|ermac_projectile|25|{,:+X|x|down back
+special|Ermac|TELEKINETIC THROW|ermac_capture_and_throw|15|/,:+Y|y|forward back
+special|Ermac|MYSTIC FLOAT|ermac_hover|40|{,(+A|a|down up
+special|Havik|TORSO SPIN|skab_twister_punches|25|{,:+X|x|down back
+special|Havik|DIVING CORPSE|skab_face_skrape|25|:,{+X|x|back down
+special|Havik|HEAD SNAP|skab_neck_sprain|35|:,/+Y|y|back forward
+special|Havik|CORPSE TAUNT|skab_back_krack|25|/,:+B|b|forward back
+special|Hotaru|LAVA BURST|hotaru_projectile|25|{,:+X|x|down back
+special|Hotaru|GRASSHOPPER|hotaru_kickaru|25|/,/+B|b|forward forward
+special|Jade|VANISHING WINDS|jade_vertical_spin_teleport|25|:,/+X|x|back forward
+special|Jade|RAZOR-RANG|jade_projectile_front|25|{,:+A|a|down back
+special|Jade|BLAZING NITRO KICK|shadow_kick|25|:,/+B|b|back forward
+special|Kabal|PLASMA BLAST|kabal_laser|25|{,/+X|x|down forward
+special|Kabal|NOMAD'S TOUCH|kabal_collide|25|{,:+Y|y|down back
+special|Kabal|RAGING FLASH|kabal_dash|25|:,/+B|b|back forward
+special|Kenshi|TELEKINETIC SLAM|kenshi_opponent_slam|25|:,{,:+X|x|back down back
+special|Kenshi|TELEKINETIC PUSH|kenshi_esp_push|25|/,/+Y|y|forward forward
+special|Kenshi|MIND WARP|kenshi_teleport|25|{,:+A|a|down back
+special|Kenshi|TELE-FLURRY|tele_kombo|25|:,/+A|a|back forward
+special|Kenshi|TELEKINETIC TOSS|kenshi_esp_throw|25|{,:+B|b|down back
+special|Kira|NIGHTSHADE|kira_projectile|25|{,/+A|a|down forward
+special|Kira|BLACK DRAGON BALL|kira_ball|25|:,/+B|b|back forward
+special|Kobra|CHI-BLAST|kobra_projectile|25|{,/+X|x|down forward
+special|Kobra|CROUCHING CHI-BLAST|kobra_zap|25|{,:+X|x|down back
+special|Kobra|BURNING FIST|kobra_flaming_fist|25|{,/+Y|y|down forward
+special|Kobra|TELE-PUNCH|kobra_psych_teleport|25|{,:+Y|y|down back
+special|Kobra|WINDMILL KICK|kobra_flaming_axe_kick|25|{,:+B|b|down back
+special|Li Mei|NOVA BLAST|limei_zap|25|{,:+X|x|down back
+special|Li Mei|CARNIVAL SPIN|limei_360_kick|25|/,{+A|a|forward down
+special|Li Mei|FLIPPING HEEL KICK|flip_scissor_kick|25|{,:+B|b|down back
+special|Liu Kang|LOW DRAGON FIRE|liukang_low_projectile|25|/,/+X|x|forward forward
+special|Liu Kang|HIGH DRAGON FIRE|liukang_high_projectile|25|/,/+Y|y|forward forward
+special|Liu Kang|FLYING BICYCLE KICK|liukang_bike_kicks|25|{,/+A|a|down forward
+special|Liu Kang|FLYING KICK|liu_kang_kick|20|/,/+B|b|forward forward
+special|Mileena|SOARING SAI|mileena_projectile|25|{,/+Y|y|down forward
+special|Mileena|KICK FROM ABOVE|mileena_sky|25|/,/+B|b|forward forward
+special|Mileena|ROLLING THUNDER|mileena_roll|25|:,{+B|b|back down
+special|Monster|HELLFIRE|freak_summon_flames|25|{,:+Y|y|down back
+special|Monster|BACKFLIP KICK|freak_backflip_swan_kick|25|/,:+A|a|forward back
+special|Monster|TELEPORT ATTACK|freak_teleport|25|{,:+A|a|down back
+special|Nightwolf|SPIRIT ARROW|nightwolf_projectile|25|{,:+X|x|down back
+special|Nightwolf|LIGHTNING FROM ABOVE|nightwolf_summon_lightning|25|{,(+X|x|down up
+special|Nightwolf|REFLECTOR|nightwolf_projectile_reflect|25|/,:+Y|y|forward back
+special|Nightwolf|RHINO CHARGE|nightwolf_charge|25|/,/+B|b|forward forward
+special|Noob - Smoke|STINKY CLOUD|smoke_decoy|25|(,{+X|x|up down
+special|Onaga|dragon_king_ground_pound|dragon_king_ground_pound|25|/,/+X|x|forward forward
+special|Onaga|dragon_king_projectile|dragon_king_projectile|25|/,:+X|x|forward back
+special|Onaga|dragon_king_fly_slam|dragon_king_fly_slam|25|/,/+Y|y|forward forward
+special|Onaga|dragon_king_escape|dragon_king_escape|25|/,/+A|a|forward forward
+special|Raiden|SHOCKING TOUCH|raiden_reach_shocker|25|/,/+Y|y|forward forward
+special|Scorpion|HELLFIRE|scorpion_summon_flames|25|{,:+Y|y|down back
+special|Scorpion|BACKFLIP KICK|backflip_swan_kick|25|/,:+A|a|forward back
+special|Scorpion|TELEPORT ATTACK|scorpion_teleport|25|{,:+A|a|down back
+special|Shujinko|ICY BREEZE|shujinko_projectile|25|{,/+X|x|down forward
+special|Shujinko|FLAMING FIST|shujinko_flaming_fist|25|{,/+Y|y|down forward
+special|Shujinko|FLIP SCISSOR KICK|shujinko_flip_scissor_kick|25|{,:+A|a|down back
+special|Shujinko|SLIDE|shujinko_slide|25|/,:+A|a|forward back
+special|Shujinko|OPPONENT SLAM|shujinko_opponent_slam|40|:,{,:+B|b|back down back
+special|Shujinko|BIKE KICKS|shujinko_bike_kicks|25|/,/+B|b|forward forward
+special|Sindel|BANSHEE SCREAM|sindel_scream|25|/,/+X|x|forward forward
+special|Sindel|SLIDING FOOT GRAB|sindel_slide|25|:,/+X|x|back forward
+special|Sindel|STAR SCREAMER|sindel_projectile|25|/,/+A|a|forward forward
+special|Sub-Zero|ICE CLONE|subzero_decoy|25|{,:+X|x|down back
+special|Sub-Zero|FREEZE BALL|subzero_projectile|25|{,/+A|a|down forward
+special|Sub-Zero|COLD SHOULDER|subzero_propell|30|:,/+B|b|back forward
+special|Tanya|FIND ME|tanya_inviso|25|(,{+X|x|up down
+special|Tanya|SURGING BLAST|tanya_projectile|25|{,:+Y|y|down back
+special|Tanya|HUMAN CANNON DRILL|tanya_drill|25|/,/+A|a|forward forward
+fatality|Ashrah|ASHRAH 2|ashrah2_fatality|50|/,{,/,{+Y|y|forward down forward down
+fatality|Ashrah|ASHRAH 1|ashrah_fatality|50|{,{,(,(+Y|y|down down up up
+fatality|Baraka|BARAKA 1|baraka_fatality|50|/,(,{+Y|y|forward up down
+fatality|Baraka|BARAKA 2|baraka2_fatality|50|/,{,:,/+Y|y|forward down back forward
+fatality|Bo' Rai Cho|BO' RAI CHO 1|boraicho_fatality|50|{,(,/,/+Y|y|down up forward forward
+fatality|Bo' Rai Cho|BO' RAI CHO 2|boraicho2_fatality|50|(,:,/+A|a|up back forward
+fatality|Dairou|DAIROU 1|backpull_fatality|50|{,(,:,:+X|x|down up back back
+fatality|Darrius|DARRIUS 2|puzzle_fatality|50|{,/,/,(+X|x|down forward forward up
+fatality|Darrius|DARRIUS 1|armrip_fatality|50|(,{,:,/+A|a|up down back forward
+fatality|Ermac|ERMAC 1|kenshi2_fatality|50|{,:,:,{+A|a|down back back down
+fatality|Ermac|ERMAC 2|crunch_fatality|50|:,{,:,{+B|b|back down back down
+fatality|Havik|HAVIK 2|armchew_fatality|50|/,/,/,:+Y|y|forward forward forward back
+fatality|Havik|HAVIK 1|legrip_fatality|50|{,/,/,(+B|b|down forward forward up
+fatality|Hotaru|HOTARU 1|bodyslam_fatality|50|/,(,:,{+X|x|forward up back down
+fatality|Jade|JADE 1|spear2head_fatality|50|:,/,(,/+X|x|back forward up forward
+fatality|Jade|JADE 2|samurai_fat_attacker|50|:,/,/,/+Y|y|back forward forward forward
+fatality|Kabal|KABAL 2|cutintwo_fatality|50|(,(,{,{+Y|y|up up down down
+fatality|Kabal|KABAL 1|kickspin_fatality|50|/,(,(,(+A|a|forward up up up
+fatality|Kenshi|KENSHI 2|neckjab_fatality|50|/,/,:,:+Y|y|forward forward back back
+fatality|Kenshi|KENSHI 1|kenshi_fatality|50|(,/,:,/+Y|y|up forward back forward
+fatality|Kira|KIRA 2|kira_2_fatality|50|(,/,{,:+A|a|up forward down back
+fatality|Kira|KIRA 1|kira_1_fatality|50|:,/,/,:+B|b|back forward forward back
+fatality|Kobra|KOBRA 1|luikang_fatality|50|/,:,/,/+Y|y|forward back forward forward
+fatality|Kobra|KOBRA 2|heartrip_fatality|50|{,:,/,{+B|b|down back forward down
+fatality|Li Mei|LI MEI 1|fotns_fatality|50|/,/,/,/+X|x|forward forward forward forward
+fatality|Li Mei|LI MEI 2|headkick_fatality|50|(,:,/,/+B|b|up back forward forward
+fatality|Mileena|MILEENA 1|mileena_fatality|50|/,/,{,{+X|x|forward forward down down
+fatality|Mileena|MILEENA 2|weaponkicks_fatality|50|(,(,/,/+A|a|up up forward forward
+fatality|Nightwolf|NIGHTWOLF 1|nightwolf2_fatality|50|:,/,:,/+X|x|back forward back forward
+fatality|Nightwolf|NIGHTWOLF 2|nightwolf_fatality|50|{,/,{,(+Y|y|down forward down up
+fatality|Noob - Smoke|NOOB - SMOKE 2|invisible_fatality|50|(,{,{,/+Y|y|up down down forward
+fatality|Noob - Smoke|NOOB - SMOKE 1|chinesestar_fatality|50|:,/,:,/+B|b|back forward back forward
+fatality|Raiden|RAIDEN 2|raiden_2_fatality|50|(,{,/,/+X|x|up down forward forward
+fatality|Scorpion|SCORPION 1|spinerip_fatality|50|/,{,/,/+X|x|forward down forward forward
+fatality|Shujinko|SHUJINKO 2|shujinko_2_fatality|50|:,(,/,/+X|x|back up forward forward
+fatality|Shujinko|SHUJINKO 1|gladiator_fatality|50|(,{,{,/+A|a|up down down forward
+fatality|Sindel|SINDEL 2|staff_twirl_fatality|50|(,(,:,/+A|a|up up back forward
+fatality|Sub-Zero|SUB-ZERO 2|subzero2_fatality|50|:,{,/,{+X|x|back down forward down
+fatality|Sub-Zero|SUB-ZERO 1|subzero_fatality|50|/,:,{,/+Y|y|forward back down forward
+fatality|Tanya|TANYA 1|thighrip_fatality|50|/,{,{,{+X|x|forward down down down
+fatality|Tanya|TANYA 2|ninja_fatality|50|(,:,/,(+Y|y|up back forward up
+voice|Ashrah
+voice|Baraka
+voice|Bo' Rai Cho
+voice|Dairou
+voice|Darrius
+voice|Ermac
+voice|Ghost
+voice|Havik
+voice|Hotaru
+voice|Jade
+voice|Kabal
+voice|Kenshi
+voice|Kira
+voice|Kobra
+voice|Li Mei
+voice|Liu Kang
+voice|Mileena
+voice|Monster
+voice|Nightwolf
+voice|Noob
+voice|Noob - Smoke
+voice|Onaga
+voice|Raiden
+voice|Scorpion
+voice|Shujinko
+voice|Sindel
+voice|Smoke
+voice|Sub-Zero
+voice|Tanya
+; weapons: the weapon style of a Deception fighter becomes the kreated fighter's second style
+; (tools/mka/kreate_make.py weapon()). weapon|fighter|name. Not Baraka: his blades are drawn with his arm texture.
+weapon|Scorpion|MUGAI RYU
+weapon|Sub-Zero|KORI BLADE
+weapon|Mileena|SAI
+weapon|Nightwolf|TOMAHAWKS
+weapon|Ermac|AXE
+weapon|Ashrah|KRISS
+weapon|Sindel|KWAN DO
+weapon|Li Mei|SWORD
+weapon|Bo' Rai Cho|JOJUTSU
+weapon|Hotaru|NAGINATA
+weapon|Kenshi|KATANA (KENSHI)
+weapon|Havik|MORNING STAR
+weapon|Tanya|TONFA
+weapon|Liu Kang|NUNCHAKU
+weapon|Kira|DRAGON TEETH
+weapon|Kabal|HOOKSWORDS
+weapon|Kobra|KALI STICKS
+weapon|Jade|BOJUTSU
+weapon|Dairou|AUTUMN DAO
+weapon|Raiden|STAFF
+weapon|Darrius|GAUNTLETS
+weapon|Shujinko|KATANA (SHUJINKO)
+; hara-kiris (done by the fighter when beaten, during FINISH HIM): the 17 that ran on a Kreate-A-Fighter fighter (tools/headless/scripts/hkall.sh, Dec 21);
+; left out: the 6 that use the fighter's own weapon (empty-handed without a weapon style) and Shujinko's (crashes)
+harakiri|Scorpion|SCORPION|neckbreak_harikari|50|{,{,(,:+X|x|down down up back
+harakiri|Baraka|BARAKA|baraka_harikari|50|{,:,(,:+B|b|down back up back
+harakiri|Sub-Zero|SUB-ZERO|subzero_harikari|50|{,(,{,(+Y|y|down up down up
+harakiri|Ermac|ERMAC|headslam_harikari|50|{,(,(,{+A|a|down up up down
+harakiri|Ashrah|ASHRAH|ashrah_harikari|50|(,{,(,(+Y|y|up down up up
+harakiri|Sindel|SINDEL|swandive_harikari|50|/,(,(,{+B|b|forward up up down
+harakiri|Bo' Rai Cho|BO' RAI CHO|boraicho_harikari|50|:,:,/,/+Y|y|back back forward forward
+harakiri|Hotaru|HOTARU|headrip_harikari|50|(,:,:,:+Y|y|up back back back
+harakiri|Havik|HAVIK|skab_harikari|50|/,(,(,(+Y|y|forward up up up
+harakiri|Tanya|TANYA|tanya_harikari|50|{,{,/,(+A|a|down down forward up
+harakiri|Liu Kang|LIU KANG|liukang_harikari|50|{,{,{,(+A|a|down down down up
+harakiri|Kobra|KOBRA|heartrip_harikari|50|(,:,:+Y|y|up back back
+harakiri|Jade|JADE|jade_harikari|50|/,/,/,:+Y|y|forward forward forward back
+harakiri|Dairou|DAIROU|backbreak_harikari|50|:,:,:,{+X|x|back back back down
+harakiri|Raiden|RAIDEN|raiden_harikari|50|/,(,(,:+X|x|forward up up back
+harakiri|Darrius|DARRIUS|cassius_harikari|50|:,/,/+Y|y|back forward forward
+harakiri|Noob - Smoke|NOOB - SMOKE|noob_harikari|50|{,(,(,{+B|b|down up up down

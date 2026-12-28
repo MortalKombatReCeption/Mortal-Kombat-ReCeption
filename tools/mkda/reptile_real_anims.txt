@@ -1,0 +1,6 @@
+# Reptile's own Deadly Alliance special-move animations in place of the stand-ins' (slots keep
+# their old names). Ball roll runs Kira's roll script, whose native waits for type-6 markers.
+F_kanoball_a.mka = F_reptile_ball_into @ $MKDA/reptile.ssf events=0:10,5:-1,10:10
+F_kanoball_b.mka = F_reptile_ball_loop @ $MKDA/reptile.ssf
+F_kanoball_c.mka = F_reptile_ball_out. @ $MKDA/reptile.ssf events=0:-1,18:7,40:-1
+SS_vomit.mka = PT_reptile_spit.mka @ $MKDA/reptile.ssf

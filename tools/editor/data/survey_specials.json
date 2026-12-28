@@ -1,0 +1,540 @@
+{
+ "Scorpion/scorpion_throw_spear": {
+  "blocked": "Scorpion's spear (the game's code only gives it to Scorpion-type fighters)"
+ },
+ "Scorpion/scorpion_fatality": {
+  "blocked": "Scorpion's spear"
+ },
+ "Shujinko/shujinko_throw_spear": {
+  "blocked": "Scorpion's spear (the game's code only gives it to Scorpion-type fighters)"
+ },
+ "Monster/freak_throw_spear": {
+  "blocked": "Scorpion's spear (the game's code only gives it to Scorpion-type fighters)"
+ },
+ "Scorpion/scorpion_summon_flames": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Scorpion/backflip_swan_kick": {
+  "func": 16,
+  "input": "v>X",
+  "started": true
+ },
+ "Scorpion/scorpion_teleport": {
+  "func": 17,
+  "input": "v<Y",
+  "started": true
+ },
+ "Baraka/baraka_projectile": {
+  "func": 19,
+  "input": "v>Y",
+  "started": false
+ },
+ "Baraka/baraka_slash": {
+  "func": 23,
+  "input": "v<A",
+  "started": true
+ },
+ "Baraka/baraka_charge": {
+  "func": 24,
+  "input": "v>A",
+  "started": true
+ },
+ "Sub-Zero/subzero_decoy": {
+  "func": 26,
+  "input": "v<B",
+  "started": true
+ },
+ "Mileena/mileena_projectile": {
+  "func": 27,
+  "input": "v>B",
+  "started": true
+ },
+ "Sub-Zero/subzero_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Mileena/mileena_sky": {
+  "func": 18,
+  "input": "v>X",
+  "started": true
+ },
+ "Mileena/mileena_roll": {
+  "func": 21,
+  "input": "v<Y",
+  "started": true
+ },
+ "Li Mei/air_piston_punches": {
+  "func": 24,
+  "input": "v>Y",
+  "started": false
+ },
+ "Sub-Zero/subzero_propell": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Ashrah/ashrah_horizontal_spin": {
+  "func": 21,
+  "input": "v>X",
+  "started": true
+ },
+ "Sindel/sindel_scream": {
+  "func": 24,
+  "input": "v<Y",
+  "started": true
+ },
+ "Bo' Rai Cho/super_slinky": {
+  "func": 25,
+  "input": "v>Y",
+  "started": true
+ },
+ "Bo' Rai Cho/belly_bump": {
+  "func": 26,
+  "input": "v<A",
+  "started": true
+ },
+ "Nightwolf/nightwolf_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Nightwolf/nightwolf_summon_lightning": {
+  "func": 17,
+  "input": "v>X",
+  "started": true
+ },
+ "Nightwolf/nightwolf_projectile_reflect": {
+  "func": 19,
+  "input": "v<Y",
+  "started": true
+ },
+ "Nightwolf/nightwolf_charge": {
+  "func": 20,
+  "input": "v>Y",
+  "started": true
+ },
+ "Sindel/sindel_slide": {
+  "func": 25,
+  "input": "v<A",
+  "started": true
+ },
+ "Hotaru/hotaru_kickaru": {
+  "func": 27,
+  "input": "v>A",
+  "started": true
+ },
+ "Havik/skab_twister_punches": {
+  "func": 29,
+  "input": "v<B",
+  "started": true
+ },
+ "Havik/skab_neck_sprain": {
+  "func": 30,
+  "input": "v>B",
+  "started": true
+ },
+ "Ermac/ermac_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Ermac/ermac_capture_and_throw": {
+  "func": 18,
+  "input": "v>X",
+  "started": true
+ },
+ "Ermac/ermac_hover": {
+  "func": 22,
+  "input": "v<Y",
+  "started": true
+ },
+ "Ermac/ermac_opponent_slam": {
+  "func": 25,
+  "input": "v>Y",
+  "started": false
+ },
+ "Havik/skab_back_krack": {
+  "func": 28,
+  "input": "v<A",
+  "started": true
+ },
+ "Liu Kang/liukang_bike_kicks": {
+  "func": 29,
+  "input": "v>A",
+  "started": true
+ },
+ "Liu Kang/liu_kang_kick": {
+  "func": 32,
+  "input": "v<B",
+  "started": true
+ },
+ "Kira/kira_ball": {
+  "func": 34,
+  "input": "v>B",
+  "started": true
+ },
+ "Ashrah/ashrah_projectile_upward": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "0013DB38"
+ },
+ "Ashrah/ashrah_vertical_spin": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Shujinko/shujinko_slide": {
+  "func": 22,
+  "input": "v>X",
+  "started": true
+ },
+ "Noob - Smoke/smoke_decoy": {
+  "func": 24,
+  "input": "v<Y",
+  "started": true
+ },
+ "Noob - Smoke/noobsmoke_double_charge": {
+  "func": 25,
+  "input": "v>Y",
+  "started": false,
+  "crash": "0013D7E9"
+ },
+ "Sindel/sindel_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Li Mei/limei_zap": {
+  "func": 18,
+  "input": "v>X",
+  "started": true
+ },
+ "Li Mei/limei_360_kick": {
+  "func": 23,
+  "input": "v<Y",
+  "started": true
+ },
+ "Li Mei/flip_scissor_kick": {
+  "func": 24,
+  "input": "v>Y",
+  "started": true
+ },
+ "Shujinko/shujinko_bike_kicks": {
+  "func": 25,
+  "input": "v<A",
+  "started": true
+ },
+ "Noob - Smoke/noobsmoke_sky": {
+  "func": 28,
+  "input": "v>A",
+  "started": false,
+  "crash": "0013D7E9"
+ },
+ "Bo' Rai Cho/belly_vomit": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Bo' Rai Cho/sumo_stomp": {
+  "func": 17,
+  "input": "v>X",
+  "started": true
+ },
+ "Hotaru/hotaru_projectile": {
+  "func": 18,
+  "input": "v<Y",
+  "started": true
+ },
+ "Dairou/dairou_thump": {
+  "func": 21,
+  "input": "v>Y",
+  "started": true
+ },
+ "Kenshi/kenshi_opponent_slam": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Kenshi/kenshi_esp_push": {
+  "func": 19,
+  "input": "v>X",
+  "started": true
+ },
+ "Kenshi/kenshi_teleport": {
+  "func": 21,
+  "input": "v<Y",
+  "started": true
+ },
+ "Kenshi/tele_kombo": {
+  "func": 24,
+  "input": "v>Y",
+  "started": true
+ },
+ "Kenshi/kenshi_esp_throw": {
+  "func": 27,
+  "input": "v<A",
+  "started": true
+ },
+ "Havik/skab_face_skrape": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Havik/skab_projectile": {
+  "func": 18,
+  "input": "v>X",
+  "started": false
+ },
+ "Kira/kira_kiss": {
+  "func": 24,
+  "input": "v<Y",
+  "started": false
+ },
+ "Tanya/tanya_inviso": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Tanya/tanya_projectile": {
+  "func": 19,
+  "input": "v>X",
+  "started": true
+ },
+ "Tanya/tanya_high_projectile": {
+  "func": 24,
+  "input": "v<Y",
+  "started": true,
+  "crash": "0005A5A4"
+ },
+ "Tanya/tanya_drill": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Tanya/super_leg_slam": {
+  "func": 18,
+  "input": "v>X",
+  "started": false
+ },
+ "Dairou/dairou_switch_a_roo": {
+  "func": 21,
+  "input": "v<Y",
+  "started": true
+ },
+ "Liu Kang/liukang_low_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Liu Kang/liukang_high_projectile": {
+  "func": 19,
+  "input": "v>X",
+  "started": true
+ },
+ "Kira/kira_projectile": {
+  "func": 23,
+  "input": "v<Y",
+  "started": true
+ },
+ "Kabal/kabal_laser": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Kabal/kabal_collide": {
+  "func": 19,
+  "input": "v>X",
+  "started": true
+ },
+ "Kabal/kabal_dash": {
+  "func": 21,
+  "input": "v<Y",
+  "started": true
+ },
+ "Kobra/kobra_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Kobra/kobra_zap": {
+  "func": 18,
+  "input": "v>X",
+  "started": true
+ },
+ "Kobra/kobra_flaming_fist": {
+  "func": 22,
+  "input": "v<Y",
+  "started": true
+ },
+ "Kobra/kobra_psych_teleport": {
+  "func": 25,
+  "input": "v>Y",
+  "started": true
+ },
+ "Kobra/kobra_flaming_axe_kick": {
+  "func": 27,
+  "input": "v<A",
+  "started": true
+ },
+ "Darrius/cassius_projectile": {
+  "func": 29,
+  "input": "v>A",
+  "started": true
+ },
+ "Jade/jade_vertical_spin_teleport": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Jade/jade_ignore_projectiles": {
+  "func": 17,
+  "input": "v>X",
+  "started": false
+ },
+ "Jade/jade_projectile_front": {
+  "func": 21,
+  "input": "v<Y",
+  "started": true
+ },
+ "Jade/shadow_kick": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Dairou/dairou_leg_projectile": {
+  "func": 18,
+  "input": "v>X",
+  "started": true
+ },
+ "Raiden/raiden_zap": {
+  "error": "script modules would be 0x1c1c4 bytes, over the safe limit 0x1c000"
+ },
+ "Raiden/raiden_reach_shocker": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Raiden/raiden_teleport": {
+  "error": "script modules would be 0x1c70c bytes, over the safe limit 0x1c000"
+ },
+ "Raiden/raiden_superman": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "3E2C276F"
+ },
+ "Darrius/cassius_dodge_propel": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Darrius/cassius_low_lunge": {
+  "func": 19,
+  "input": "v>X",
+  "started": true
+ },
+ "Darrius/cassius_spin": {
+  "func": 22,
+  "input": "v<Y",
+  "started": false
+ },
+ "Noob - Smoke/noobsmoke_psych_teleport": {
+  "func": 25,
+  "input": "v>Y",
+  "started": false
+ },
+ "Shujinko/shujinko_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Shujinko/shujinko_flaming_fist": {
+  "func": 17,
+  "input": "v>X",
+  "started": true
+ },
+ "Shujinko/shujinko_flip_scissor_kick": {
+  "func": 20,
+  "input": "v<Y",
+  "started": true
+ },
+ "Shujinko/shujinko_opponent_slam": {
+  "func": 21,
+  "input": "v>Y",
+  "started": true
+ },
+ "Shujinko/shujinko_superman": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "3CA3D70A"
+ },
+ "Noob - Smoke/noob_inviso": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "0016FE26"
+ },
+ "Noob - Smoke/noobsmoke_uppercut": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "0016FE26"
+ },
+ "Onaga/dragon_king_ground_pound": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Onaga/dragon_king_fire_blast": {
+  "func": 15,
+  "input": "v>X",
+  "started": false
+ },
+ "Onaga/dragon_king_projectile": {
+  "func": 20,
+  "input": "v<Y",
+  "started": true
+ },
+ "Onaga/dragon_king_fly_slam": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Onaga/dragon_king_escape": {
+  "func": 17,
+  "input": "v>X",
+  "started": true
+ },
+ "Monster/freak_summon_flames": {
+  "func": 20,
+  "input": "v<Y",
+  "started": true
+ },
+ "Ashrah/ashrah_projectile_outward": {
+  "func": 14,
+  "input": "v<X",
+  "started": true,
+  "crash": "0013DB38"
+ },
+ "Noob - Smoke/noobsmoke_projectile": {
+  "func": 14,
+  "input": "v<X",
+  "started": false,
+  "crash": "0013D7E9"
+ },
+ "Monster/freak_backflip_swan_kick": {
+  "func": 14,
+  "input": "v<X",
+  "started": true
+ },
+ "Monster/freak_teleport": {
+  "func": 15,
+  "input": "v>X",
+  "started": true
+ }
+}
