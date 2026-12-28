@@ -1,0 +1,117 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Mortal Kombat: ReCeption",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Mortal Kombat: Deception Xbox disc image (.iso), or its extracted disc folder",
+      "help": "The original Xbox version (title ID 4D570019). It is unpacked once into the game's data folder.",
+      "formats": [
+        { "type": "file", "extensions": ["iso", "xiso"] },
+        { "type": "folder" }
+      ],
+      "check": { "xdvdfs": "default.xbe", "file": "default.xbe" }
+    }
+  ],
+  "prepare": {
+    "program": ["Mortal Kombat ReCeption.exe", "MKDeception-x86_64.AppImage"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Unpacking your disc",
+    "done": ["{data}/orig/mkd/default.xbe"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["Mortal Kombat ReCeption.exe", "MKDeception-x86_64.AppImage"],
+    "args": ["--game"],
+    "opens": "game"
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [{ "path": "{data}/mkd_launcher.json" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "picture", "label": "Picture", "group": "Display",
+      "help": "16:9 fills a widescreen; 4:3 is the Xbox's original shape.",
+      "choices": [
+        { "label": "16:9", "set": { "widescreen": "true" } },
+        { "label": "4:3", "set": { "widescreen": "false" } }
+      ],
+      "defaults": { "widescreen": "true" }
+    },
+    {
+      "id": "fullscreen", "label": "Screen", "group": "Display",
+      "help": "F11 or Alt+Enter switches in the game too.",
+      "choices": [
+        { "label": "Window", "set": { "fullscreen": "false" } },
+        { "label": "Full screen", "set": { "fullscreen": "true" } }
+      ],
+      "defaults": { "fullscreen": "false" }
+    },
+    {
+      "id": "intro", "label": "Intro movies", "group": "Display",
+      "help": "The logos and the opening movie when the game starts.",
+      "choices": [
+        { "label": "Play them", "set": { "skip_intro": "false" } },
+        { "label": "Skip them", "set": { "skip_intro": "true" } }
+      ],
+      "defaults": { "skip_intro": "false" }
+    },
+    {
+      "id": "mods", "label": "Mods", "group": "Game",
+      "help": "Off plays the original game: no extra fighters, arenas or replaced files.",
+      "choices": [
+        { "label": "On", "set": { "use_mods": "true" } },
+        { "label": "Off", "set": { "use_mods": "false" } }
+      ],
+      "defaults": { "use_mods": "true" }
+    },
+    {
+      "id": "arenas", "label": "Custom arenas", "group": "Game",
+      "help": "Extra arenas from mods in the arena select.",
+      "choices": [
+        { "label": "On", "set": { "custom_arenas": "true" } },
+        { "label": "Off", "set": { "custom_arenas": "false" } }
+      ],
+      "defaults": { "custom_arenas": "true" }
+    },
+    {
+      "id": "npcs", "label": "Unlock NPCs", "group": "Game",
+      "help": "Onaga, Monster, Ghost and the other hidden characters on the select screen.",
+      "choices": [
+        { "label": "Off", "set": { "unlock_npcs": "false" } },
+        { "label": "On", "set": { "unlock_npcs": "true" } }
+      ],
+      "defaults": { "unlock_npcs": "false" }
+    },
+    {
+      "id": "fatalities", "label": "Fatalities in the move list", "group": "Game",
+      "help": "A page with each fighter's fatality inputs in the pause menu's move list.",
+      "choices": [
+        { "label": "Off", "set": { "fatality_list": "false" } },
+        { "label": "On", "set": { "fatality_list": "true" } }
+      ],
+      "defaults": { "fatality_list": "false" }
+    }
+  ],
+  "saves": ["{data}/save", "{data}/mkd_launcher.json", "{data}/mkd_cheats.ini"],
+  "folders": {
+    "game": [{ "path": "{data}/orig/mkd" }],
+    "saves": [{ "path": "{data}/save" }],
+    "logs": [{ "path": "{data}/bugreports" }],
+    "mods": [{ "path": "{data}/mods" }],
+    "screenshots": [{ "path": "{data}/screenshots" }]
+  },
+  "mods": { "loader": "folder" },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "saves", "label": "Saves", "help": "The emulated Xbox hard disk with your profiles and Konquest saves.", "open": "saves" },
+    { "id": "reports", "label": "Bug Reports", "help": "Crash and freeze reports (F12 in the game makes one).", "open": "logs" },
+    { "id": "screenshots", "label": "Screenshots", "help": "Pictures taken with the free camera (F6).", "open": "screenshots" }
+  ],
+  "exit_codes": { "0": "ok" }
+}
