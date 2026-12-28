@@ -1,4 +1,4 @@
-# Mortal Kombat: ReCeption (`mkdecomp`)
+# Mortal Kombat: ReCeption W/ Modding Tools
 
 A native PC static recomp of the Xbox version of **Mortal Kombat: Deception** (`default.xbe`, Title ID `4D570019`) for Linux
 and Windows. A 32-bit host (`mkd_recomp`) runs the game's own Xbox code with replacements for the Xbox kernel,
