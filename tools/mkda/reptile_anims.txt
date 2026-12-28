@@ -1,0 +1,18 @@
+# Reptile's Kirehashi (sword) footwork in Drahmin's weapon style
+DM_stance_club.mka   = ABS_stance.mka
+IC_stepforward.mka   = ABS_stepforward.mka
+IC_stepbackward.mka  = ABS_stepbackward.mk
+IC_stepleft.mka      = ABS_stepleft.mka
+IC_stepright.mka     = ABS_stepright.mka
+IC_walkforward.mka   = ABS_walkforward.mka
+IC_walkbackward.mka  = ABS_walkbackward.mk
+IC_walkleft.mka      = ABS_walkleft.mka
+IC_walkright.mka     = ABS_walkright.mka
+IC_duckstance.mka    = LS_duckstance.mka
+# Reptile's Hung Gar footwork in Drahmin's hand-to-hand style
+MT_stance.mka        = HG_stance.mka
+MT_stepforward.mka   = HG_stepforward.mka
+MT_stepback.mka      = HG_stepback.mka
+MT_walkforward.mka   = HG_walkforward.mka
+MT_walkback.mka      = HG_walkback.mka
+MT_duckloop.mka      = HG_duckloop.mka

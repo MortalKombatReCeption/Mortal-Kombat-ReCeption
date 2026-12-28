@@ -1,0 +1,21 @@
+# the Armageddon Blaze's pause-menu move list
+move 0 MELTING POT = X
+move 0 LOW FLAME HAND = {+X
+move 0 FLAMING FOREHEAD = /+X
+move 0 INFERNAL CRUNCH = Y
+move 0 RISING FLAMES = :+Y
+move 0 BLAZING UPPERCUT = {+Y
+move 0 SCOOP OF LAVA = A
+move 0 LOW FLAME KICK = {+A
+move 0 STEPPING FLAME = B
+move 0 LAVA TRIP = :+B
+move 0 HOT HEELS = {+B
+move 0 FIERY SLAP = X,X
+move 0 THIRD SCOOP = X,X,A
+move 0 MOLTEN DEATH = X,X,B
+move 0 MELTING DEATH = X,Y
+move 0 CINDER FUMES = :+B,B
+move 3 QUAKE SLAM = {,{+Y
+move 3 STEAM ROLLER = /,/+X
+move 3 CHARGE UP = (,(+Y
+move 3 MELTING LAVA TELEPORT = {,(+X

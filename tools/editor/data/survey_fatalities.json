@@ -1,0 +1,239 @@
+{
+ "Scorpion/scorpion_throw_spear": {
+  "blocked": "Scorpion's spear (the game's code only gives it to Scorpion-type fighters)"
+ },
+ "Scorpion/spinerip_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3222
+ },
+ "Scorpion/scorpion_fatality": {
+  "blocked": "Scorpion's spear"
+ },
+ "Baraka/baraka_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2741
+ },
+ "Baraka/baraka2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3065
+ },
+ "Sub-Zero/subzero2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2105
+ },
+ "Sub-Zero/subzero_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2982
+ },
+ "Mileena/mileena_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3565
+ },
+ "Mileena/weaponkicks_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 1646
+ },
+ "Nightwolf/nightwolf2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3326
+ },
+ "Nightwolf/nightwolf_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3461
+ },
+ "Ermac/kenshi2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3462
+ },
+ "Ermac/crunch_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2262
+ },
+ "Ashrah/ashrah2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3085
+ },
+ "Ashrah/ashrah_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3221
+ },
+ "Sindel/sindel_fatality": {
+  "func": 14,
+  "started": true,
+  "crash": "0007D669",
+  "frames_after": 244
+ },
+ "Sindel/staff_twirl_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 424
+ },
+ "Li Mei/fotns_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2825
+ },
+ "Li Mei/headkick_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3220
+ },
+ "Bo' Rai Cho/boraicho_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 822
+ },
+ "Bo' Rai Cho/boraicho2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3326
+ },
+ "Hotaru/bodyslam_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 183
+ },
+ "Hotaru/necktwist_fatality": {
+  "func": 14,
+  "started": false
+ },
+ "Kenshi/neckjab_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2823
+ },
+ "Kenshi/kenshi_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3326
+ },
+ "Havik/armchew_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3221
+ },
+ "Havik/legrip_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2823
+ },
+ "Tanya/thighrip_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 425
+ },
+ "Tanya/ninja_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3221
+ },
+ "Liu Kang/shujinko_1_fatality": {
+  "error": "script modules would be 0x1c318 bytes, over the safe limit 0x1c000"
+ },
+ "Liu Kang/liukang_headrip_fatality": {
+  "error": "script modules would be 0x1d124 bytes, over the safe limit 0x1c000"
+ },
+ "Kira/kira_2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2720
+ },
+ "Kira/kira_1_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3064
+ },
+ "Kabal/cutintwo_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 1952
+ },
+ "Kabal/kickspin_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3199
+ },
+ "Kobra/luikang_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2261
+ },
+ "Kobra/heartrip_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2718
+ },
+ "Jade/spear2head_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3059
+ },
+ "Jade/samurai_fat_attacker": {
+  "func": 14,
+  "started": true,
+  "frames_after": 1865
+ },
+ "Dairou/backpull_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3461
+ },
+ "Dairou/ribrip_fatality": {
+  "func": 14,
+  "started": false
+ },
+ "Raiden/raiden_1_fatality": {
+  "error": "script modules would be 0x1c080 bytes, over the safe limit 0x1c000"
+ },
+ "Raiden/raiden_2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2980
+ },
+ "Darrius/puzzle_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3325
+ },
+ "Darrius/armrip_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2502
+ },
+ "Shujinko/shujinko_throw_spear": {
+  "blocked": "Scorpion's spear (the game's code only gives it to Scorpion-type fighters)"
+ },
+ "Shujinko/shujinko_2_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3220
+ },
+ "Shujinko/gladiator_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2126
+ },
+ "Noob - Smoke/invisible_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 2982
+ },
+ "Noob - Smoke/chinesestar_fatality": {
+  "func": 14,
+  "started": true,
+  "frames_after": 3462
+ }
+}

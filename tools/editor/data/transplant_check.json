@@ -1,0 +1,578 @@
+{
+"Ashrah/ashrah2_fatality": {
+"status": "ok"
+},
+"Ashrah/ashrah_fatality": {
+"status": "ok"
+},
+"Ashrah/ashrah_harikari": {
+"status": "ok"
+},
+"Ashrah/ashrah_horizontal_spin": {
+"status": "ok"
+},
+"Ashrah/ashrah_projectile_outward": {
+"note": "crashed the game when tested on another fighter (EIP 0013DB38)",
+"status": "blocked"
+},
+"Ashrah/ashrah_projectile_upward": {
+"note": "crashed the game when tested on another fighter (EIP 0013DB38)",
+"status": "blocked"
+},
+"Ashrah/ashrah_vertical_spin": {
+"status": "ok"
+},
+"Baraka/baraka2_fatality": {
+"status": "ok"
+},
+"Baraka/baraka_charge": {
+"status": "ok"
+},
+"Baraka/baraka_fatality": {
+"status": "ok"
+},
+"Baraka/baraka_harikari": {
+"status": "ok"
+},
+"Baraka/baraka_projectile": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Baraka/baraka_slash": {
+"status": "ok"
+},
+"Bo' Rai Cho/belly_bump": {
+"status": "ok"
+},
+"Bo' Rai Cho/belly_vomit": {
+"status": "ok"
+},
+"Bo' Rai Cho/boraicho2_fatality": {
+"status": "ok"
+},
+"Bo' Rai Cho/boraicho_fatality": {
+"status": "ok"
+},
+"Bo' Rai Cho/boraicho_harikari": {
+"status": "ok"
+},
+"Bo' Rai Cho/sumo_stomp": {
+"status": "ok"
+},
+"Bo' Rai Cho/super_slinky": {
+"status": "ok"
+},
+"Dairou/backbreak_harikari": {
+"status": "ok"
+},
+"Dairou/backpull_fatality": {
+"status": "ok"
+},
+"Dairou/dairou_leg_projectile": {
+"status": "ok"
+},
+"Dairou/dairou_switch_a_roo": {
+"status": "ok"
+},
+"Dairou/dairou_thump": {
+"status": "ok"
+},
+"Dairou/ribrip_fatality": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Darrius/armrip_fatality": {
+"status": "ok"
+},
+"Darrius/cassius_dodge_propel": {
+"status": "ok"
+},
+"Darrius/cassius_harikari": {
+"status": "ok"
+},
+"Darrius/cassius_low_lunge": {
+"status": "ok"
+},
+"Darrius/cassius_projectile": {
+"status": "ok"
+},
+"Darrius/cassius_spin": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Darrius/puzzle_fatality": {
+"status": "ok"
+},
+"Ermac/crunch_fatality": {
+"status": "ok"
+},
+"Ermac/ermac_capture_and_throw": {
+"status": "ok"
+},
+"Ermac/ermac_hover": {
+"status": "ok"
+},
+"Ermac/ermac_opponent_slam": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Ermac/ermac_projectile": {
+"status": "ok"
+},
+"Ermac/headslam_harikari": {
+"status": "ok"
+},
+"Ermac/kenshi2_fatality": {
+"status": "ok"
+},
+"Havik/armchew_fatality": {
+"status": "ok"
+},
+"Havik/legrip_fatality": {
+"status": "ok"
+},
+"Havik/skab_back_krack": {
+"status": "ok"
+},
+"Havik/skab_face_skrape": {
+"status": "ok"
+},
+"Havik/skab_harikari": {
+"status": "ok"
+},
+"Havik/skab_neck_sprain": {
+"status": "ok"
+},
+"Havik/skab_projectile": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Havik/skab_twister_punches": {
+"status": "ok"
+},
+"Hotaru/bodyslam_fatality": {
+"status": "ok"
+},
+"Hotaru/headrip_harikari": {
+"status": "ok"
+},
+"Hotaru/hotaru_kickaru": {
+"status": "ok"
+},
+"Hotaru/hotaru_projectile": {
+"status": "ok"
+},
+"Hotaru/necktwist_fatality": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Jade/jade_harikari": {
+"status": "ok"
+},
+"Jade/jade_ignore_projectiles": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Jade/jade_projectile_front": {
+"status": "ok"
+},
+"Jade/jade_vertical_spin_teleport": {
+"status": "ok"
+},
+"Jade/samurai_fat_attacker": {
+"status": "ok"
+},
+"Jade/shadow_kick": {
+"status": "ok"
+},
+"Jade/spear2head_fatality": {
+"status": "ok"
+},
+"Kabal/cutintwo_fatality": {
+"status": "ok"
+},
+"Kabal/kabal_collide": {
+"status": "ok"
+},
+"Kabal/kabal_dash": {
+"status": "ok"
+},
+"Kabal/kabal_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kabal/kabal_laser": {
+"status": "ok"
+},
+"Kabal/kickspin_fatality": {
+"status": "ok"
+},
+"Kenshi/kenshi_esp_push": {
+"status": "ok"
+},
+"Kenshi/kenshi_esp_throw": {
+"status": "ok"
+},
+"Kenshi/kenshi_fatality": {
+"status": "ok"
+},
+"Kenshi/kenshi_opponent_slam": {
+"status": "ok"
+},
+"Kenshi/kenshi_teleport": {
+"status": "ok"
+},
+"Kenshi/neckjab_fatality": {
+"status": "ok"
+},
+"Kenshi/subokai_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kenshi/tele_kombo": {
+"status": "ok"
+},
+"Kira/kira_1_fatality": {
+"status": "ok"
+},
+"Kira/kira_2_fatality": {
+"status": "ok"
+},
+"Kira/kira_ball": {
+"status": "ok"
+},
+"Kira/kira_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Kira/kira_kiss": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Kira/kira_projectile": {
+"status": "ok"
+},
+"Kobra/heartrip_fatality": {
+"status": "ok"
+},
+"Kobra/heartrip_harikari": {
+"status": "ok"
+},
+"Kobra/kobra_flaming_axe_kick": {
+"status": "ok"
+},
+"Kobra/kobra_flaming_fist": {
+"status": "ok"
+},
+"Kobra/kobra_projectile": {
+"status": "ok"
+},
+"Kobra/kobra_psych_teleport": {
+"status": "ok"
+},
+"Kobra/kobra_zap": {
+"status": "ok"
+},
+"Kobra/luikang_fatality": {
+"status": "ok"
+},
+"Li Mei/air_piston_punches": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Li Mei/flip_scissor_kick": {
+"status": "ok"
+},
+"Li Mei/fotns_fatality": {
+"status": "ok"
+},
+"Li Mei/headkick_fatality": {
+"status": "ok"
+},
+"Li Mei/limei_360_kick": {
+"status": "ok"
+},
+"Li Mei/limei_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Li Mei/limei_zap": {
+"status": "ok"
+},
+"Liu Kang/liu_kang_kick": {
+"status": "ok"
+},
+"Liu Kang/liukang_bike_kicks": {
+"status": "ok"
+},
+"Liu Kang/liukang_harikari": {
+"status": "ok"
+},
+"Liu Kang/liukang_headrip_fatality": {
+"note": "script modules would be 0x1d124 bytes, over the safe limit 0x1c000",
+"status": "warn"
+},
+"Liu Kang/liukang_high_projectile": {
+"status": "ok"
+},
+"Liu Kang/liukang_low_projectile": {
+"status": "ok"
+},
+"Liu Kang/shujinko_1_fatality": {
+"note": "script modules would be 0x1c318 bytes, over the safe limit 0x1c000",
+"status": "warn"
+},
+"Mileena/mileena_fatality": {
+"status": "ok"
+},
+"Mileena/mileena_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Mileena/mileena_projectile": {
+"status": "ok"
+},
+"Mileena/mileena_roll": {
+"status": "ok"
+},
+"Mileena/mileena_sky": {
+"status": "ok"
+},
+"Mileena/weaponkicks_fatality": {
+"status": "ok"
+},
+"Monster/freak_backflip_swan_kick": {
+"status": "ok"
+},
+"Monster/freak_summon_flames": {
+"status": "ok"
+},
+"Monster/freak_teleport": {
+"status": "ok"
+},
+"Monster/freak_throw_spear": {
+"note": "Scorpion's spear: set up from young Shujinko's spear (needs 9 free animation slots)",
+"status": "ok"
+},
+"Nightwolf/nightwolf2_fatality": {
+"status": "ok"
+},
+"Nightwolf/nightwolf_charge": {
+"status": "ok"
+},
+"Nightwolf/nightwolf_fatality": {
+"status": "ok"
+},
+"Nightwolf/nightwolf_harikari": {
+"note": "uses the fighter's own weapon: a fighter without a weapon style does it empty-handed",
+"status": "warn"
+},
+"Nightwolf/nightwolf_projectile": {
+"status": "ok"
+},
+"Nightwolf/nightwolf_projectile_reflect": {
+"status": "ok"
+},
+"Nightwolf/nightwolf_summon_lightning": {
+"status": "ok"
+},
+"Noob - Smoke/chinesestar_fatality": {
+"status": "ok"
+},
+"Noob - Smoke/invisible_fatality": {
+"status": "ok"
+},
+"Noob - Smoke/noob_harikari": {
+"status": "ok"
+},
+"Noob - Smoke/noob_inviso": {
+"note": "crashed the game when tested on another fighter (EIP 0016FE26)",
+"status": "blocked"
+},
+"Noob - Smoke/noobsmoke_double_charge": {
+"note": "crashed the game when tested on another fighter (EIP 0013D7E9)",
+"status": "blocked"
+},
+"Noob - Smoke/noobsmoke_projectile": {
+"note": "crashed the game when tested on another fighter (EIP 0013D7E9)",
+"status": "blocked"
+},
+"Noob - Smoke/noobsmoke_psych_teleport": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Noob - Smoke/noobsmoke_sky": {
+"note": "crashed the game when tested on another fighter (EIP 0013D7E9)",
+"status": "blocked"
+},
+"Noob - Smoke/noobsmoke_uppercut": {
+"note": "crashed the game when tested on another fighter (EIP 0016FE26)",
+"status": "blocked"
+},
+"Noob - Smoke/smoke_decoy": {
+"status": "ok"
+},
+"Onaga/dragon_king_escape": {
+"status": "ok"
+},
+"Onaga/dragon_king_fire_blast": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Onaga/dragon_king_fly_slam": {
+"status": "ok"
+},
+"Onaga/dragon_king_ground_pound": {
+"status": "ok"
+},
+"Onaga/dragon_king_projectile": {
+"status": "ok"
+},
+"Raiden/raiden_1_fatality": {
+"note": "script modules would be 0x1c080 bytes, over the safe limit 0x1c000",
+"status": "warn"
+},
+"Raiden/raiden_2_fatality": {
+"status": "ok"
+},
+"Raiden/raiden_harikari": {
+"status": "ok"
+},
+"Raiden/raiden_reach_shocker": {
+"status": "ok"
+},
+"Raiden/raiden_superman": {
+"note": "crashed the game when tested on another fighter (EIP 3E2C276F)",
+"status": "blocked"
+},
+"Raiden/raiden_teleport": {
+"note": "script modules would be 0x1c70c bytes, over the safe limit 0x1c000",
+"status": "warn"
+},
+"Raiden/raiden_zap": {
+"note": "script modules would be 0x1c1c4 bytes, over the safe limit 0x1c000",
+"status": "warn"
+},
+"Scorpion/backflip_swan_kick": {
+"status": "ok"
+},
+"Scorpion/neckbreak_harikari": {
+"status": "ok"
+},
+"Scorpion/scorpion_fatality": {
+"note": "Scorpion's spear",
+"status": "blocked"
+},
+"Scorpion/scorpion_summon_flames": {
+"status": "ok"
+},
+"Scorpion/scorpion_teleport": {
+"status": "ok"
+},
+"Scorpion/scorpion_throw_spear": {
+"note": "Scorpion's spear: set up from young Shujinko's spear (needs 9 free animation slots)",
+"status": "ok"
+},
+"Scorpion/spinerip_fatality": {
+"status": "ok"
+},
+"Shujinko/gladiator_fatality": {
+"status": "ok"
+},
+"Shujinko/shujinko_2_fatality": {
+"status": "ok"
+},
+"Shujinko/shujinko_bike_kicks": {
+"status": "ok"
+},
+"Shujinko/shujinko_flaming_fist": {
+"status": "ok"
+},
+"Shujinko/shujinko_flip_scissor_kick": {
+"status": "ok"
+},
+"Shujinko/shujinko_harikari": {
+"note": "crashed the game when tested on another fighter (EIP 0013DF92)",
+"status": "blocked"
+},
+"Shujinko/shujinko_opponent_slam": {
+"status": "ok"
+},
+"Shujinko/shujinko_projectile": {
+"status": "ok"
+},
+"Shujinko/shujinko_slide": {
+"status": "ok"
+},
+"Shujinko/shujinko_superman": {
+"note": "crashed the game when tested on another fighter (EIP 3CA3D70A)",
+"status": "blocked"
+},
+"Shujinko/shujinko_throw_spear": {
+"note": "Scorpion's spear: set up from young Shujinko's spear (needs 9 free animation slots)",
+"status": "ok"
+},
+"Sindel/sindel_fatality": {
+"note": "crashed the game when tested on another fighter (EIP 0007D669)",
+"status": "blocked"
+},
+"Sindel/sindel_projectile": {
+"status": "ok"
+},
+"Sindel/sindel_scream": {
+"status": "ok"
+},
+"Sindel/sindel_slide": {
+"status": "ok"
+},
+"Sindel/staff_twirl_fatality": {
+"status": "ok"
+},
+"Sindel/swandive_harikari": {
+"status": "ok"
+},
+"Sub-Zero/subzero2_fatality": {
+"status": "ok"
+},
+"Sub-Zero/subzero_decoy": {
+"status": "ok"
+},
+"Sub-Zero/subzero_fatality": {
+"status": "ok"
+},
+"Sub-Zero/subzero_harikari": {
+"status": "ok"
+},
+"Sub-Zero/subzero_projectile": {
+"status": "ok"
+},
+"Sub-Zero/subzero_propell": {
+"status": "ok"
+},
+"Tanya/ninja_fatality": {
+"status": "ok"
+},
+"Tanya/super_leg_slam": {
+"note": "did not start in the test (it may need a distance or a condition)",
+"status": "warn"
+},
+"Tanya/tanya_drill": {
+"status": "ok"
+},
+"Tanya/tanya_harikari": {
+"status": "ok"
+},
+"Tanya/tanya_high_projectile": {
+"note": "crashed the game when tested on another fighter (EIP 0005A5A4)",
+"status": "blocked"
+},
+"Tanya/tanya_inviso": {
+"status": "ok"
+},
+"Tanya/tanya_projectile": {
+"status": "ok"
+},
+"Tanya/thighrip_fatality": {
+"status": "ok"
+}
+}

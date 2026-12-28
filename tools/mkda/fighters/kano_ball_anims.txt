@@ -1,0 +1,5 @@
+# Kano's own Deadly Alliance ball anims over Kira's copies (same names, same lengths); Kira's roll
+# native waits for type-6 event markers, added at the frames Kira's anims have them.
+F_kanoball_a.mka = F_kanoball_a.mka @ $MKDA/kano.ssf events=0:10,5:-1,10:10
+F_kanoball_b.mka = F_kanoball_b.mka @ $MKDA/kano.ssf
+F_kanoball_c.mka = F_kanoball_c.mka @ $MKDA/kano.ssf events=0:-1,18:7,40:-1
