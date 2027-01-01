@@ -103,6 +103,10 @@ static uint8_t trig_u8(SDL_GameController *c, SDL_GameControllerAxis a)
     return (uint8_t)(scaled > 255 ? 255 : scaled);
 }
 
+static int g_p1_slot = -2;
+void pc_input_set_p1(int slot) { g_p1_slot = slot; }
+int pc_input_p1(void) { return g_p1_slot; }
+
 uint32_t pc_XInputGetState(uint32_t port, void *out_state)
 {
     if (port >= 4 || !g_pads[port] || !out_state) return 1167; /* ERROR_DEVICE_NOT_CONNECTED */
@@ -146,4 +150,56 @@ uint32_t pc_XInputGetState(uint32_t port, void *out_state)
     st->Gamepad.sThumbRX = (int16_t)rx;
     st->Gamepad.sThumbRY = (int16_t)ry;
     return 0;
+}
+
+/* Controls tab / CONTROLLER SLOTS (ctl_route.h): the key "<GUID>#<n>" of the controller in input slot `slot`, n =
+ * game controllers with the same GUID before it in SDL's device order (the launcher counts the same way). Also the
+ * controller's name. Returns 0 for an empty slot. */
+/* button icons to show for the pad in a slot: 1 Xbox, 2 PlayStation, 3 GameCube / Nintendo (0 = no pad) */
+int pc_input_slot_style(int slot)
+{
+    if (slot < 0 || slot >= 4 || !g_pads[slot]) return 0;
+    const char *nm = SDL_GameControllerName(g_pads[slot]);
+    char n[128] = "";
+    for (int i = 0; nm && nm[i] && i < 127; i++) n[i] = (char)((nm[i] >= 'A' && nm[i] <= 'Z') ? nm[i] + 32 : nm[i]), n[i + 1] = 0;
+    if (strstr(n, "gamecube")) return 3;
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+    switch ((int)SDL_GameControllerGetType(g_pads[slot])) {
+    case SDL_CONTROLLER_TYPE_PS3: case SDL_CONTROLLER_TYPE_PS4:
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    case SDL_CONTROLLER_TYPE_PS5:
+#endif
+        return 2;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT: case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+#endif
+        return 3;
+    default: break;
+    }
+#endif
+    if (strstr(n, "playstation") || strstr(n, "dualshock") || strstr(n, "dualsense") || strstr(n, "ps2") ||
+        strstr(n, "ps3") || strstr(n, "ps4") || strstr(n, "ps5") || strstr(n, "sony")) return 2;
+    if (strstr(n, "nintendo") || strstr(n, "switch") || strstr(n, "wii")) return 3;
+    return 1;
+}
+
+int pc_input_slot_key(int slot, char *key, int kcap, char *name, int ncap)
+{
+    if (slot < 0 || slot >= 4 || !g_pads[slot]) return 0;
+    SDL_Joystick *j = SDL_GameControllerGetJoystick(g_pads[slot]);
+    SDL_JoystickID id = SDL_JoystickInstanceID(j);
+    char g[40], g2[40];
+    SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(j), g, sizeof g);
+    int n = 0;
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (SDL_JoystickGetDeviceInstanceID(i) == id) break;
+        if (!SDL_IsGameController(i)) continue;
+        SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(i), g2, sizeof g2);
+        if (!strcmp(g, g2)) n++;
+    }
+    if (key) snprintf(key, (size_t)kcap, "%s#%d", g, n);
+    if (name) snprintf(name, (size_t)ncap, "%s", SDL_GameControllerName(g_pads[slot]) ? SDL_GameControllerName(g_pads[slot]) : "Controller");
+    return 1;
 }

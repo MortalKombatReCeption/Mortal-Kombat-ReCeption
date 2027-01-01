@@ -18,7 +18,7 @@ What goes in (from the repo build dirs, build them first):
   usr/share/mkd/MODDING.md
   usr/lib/python3.X + usr/lib/python-bin + usr/bin/mkd-python: the build machine's Python with its
             stdlib and Pillow (site-packages), for the launcher's fighter importer
-            (usr/share/mkd/tools = tools/importer, mkda, gc, mka, ssf, editor)
+            (usr/share/mkd/tools = tools/importer, mkda, gc, mka, ssf, editor, arena, buttons, ps2)
 No orig/mkd, no mods, no saves: the user extracts their own ISO with the launcher.
 
 At run time AppRun picks the writable game folder (MKD_DATA_DIR): $MKD_DATA_DIR if set, else the
@@ -70,6 +70,8 @@ APPRUN = r'''#!/bin/sh
 # the launcher (Play tab). Writable folder: see MKD_DATA_DIR below.
 HERE="$(dirname "$(readlink -f "$0")")"
 
+# RecompLauncher (recomplauncher.json): it unpacks the AppImage and gives the game its own data folder
+[ -z "$MKD_DATA_DIR" ] && [ -n "$RECOMPLAUNCHER_DATA" ] && MKD_DATA_DIR="$RECOMPLAUNCHER_DATA"
 if [ -z "$MKD_DATA_DIR" ]; then
     if [ -n "$APPIMAGE" ] && [ -w "$(dirname "$APPIMAGE")" ]; then
         MKD_DATA_DIR="$(dirname "$APPIMAGE")"
@@ -105,6 +107,10 @@ export GTK_USE_PORTAL=1
 export MKD_APPIMAGE_VARS="GTK_USE_PORTAL GDK_PIXBUF_MODULE_FILE GDK_PIXBUF_MODULEDIR GSETTINGS_SCHEMA_DIR GIO_MODULE_DIR GTK_IM_MODULE_FILE MKD_DATA_DIR MKD_LIBPATH MKD_BIN_DIR MKD_GAME_LAUNCH MKD_PYTHON MKD_TOOLS_DIR MKD_APPIMAGE_VARS"
 
 cd "$MKD_DATA_DIR" || exit 1
+if [ "$1" = "--prepare" ]; then         # RecompLauncher's setup step: the player's disc -> orig/mkd, no window
+    shift
+    exec "$MKD_PYTHON" "$MKD_TOOLS_DIR/recomplauncher/prepare.py" "$@"
+fi
 if [ "$1" = "--game" ]; then
     shift
     exec "$MKD_GAME_LAUNCH" "$@"
@@ -209,7 +215,7 @@ def main():
     write(os.path.join(sp, "sitecustomize.py"), SITECUSTOM)
     pyexts = [os.path.join(dp, n) for dp, dn, fn in os.walk(os.path.join(ul, pyver)) for n in fn if n.endswith(".so")]
     tdir = os.path.join(appdir, "usr/share/mkd/tools")
-    for sub in ("importer", "mkda", "gc", "mka", "ssf", "editor"):
+    for sub in ("importer", "mkda", "gc", "mka", "ssf", "editor", "arena", "recomplauncher", "buttons", "ps2"):   # arena: mka_arena.py uses its arena_model; buttons + ps2: button icons
         shutil.copytree(os.path.join(REPO, "tools", sub), os.path.join(tdir, sub),
                         ignore=lambda d, names: [n for n in names if n == "__pycache__" or n.endswith((".pyc", ".pkl"))])
     shutil.copy2(os.path.join(REPO, "tools", "dirlink.py"), tdir)      # work-folder links (importer, Kreate-A-Fighter)
@@ -274,6 +280,7 @@ def main():
             shutil.copy(md, os.path.join(appdir, "usr/share/mkd", nm))
 
     write(os.path.join(appdir, "AppRun"), APPRUN, 0o755)
+    shutil.copy2(os.path.join(REPO, "recomplauncher.json"), appdir)    # RecompLauncher reads /recomplauncher.json
     write(os.path.join(appdir, "mkd-recomp.desktop"), DESKTOP)
     icon = a.icon or os.path.join(HERE, "mkd.png")
     if os.path.exists(icon):

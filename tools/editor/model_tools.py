@@ -146,9 +146,43 @@ def remove_alt_costume(game, mod, log=print):
     return True
 
 
-def replace_model(game, mod, model, costumes=("main", "alt"), log=print):
+def in_game_folder(game, path):
+    """a file path saved on another machine (a game folder shared between two systems has a different path on
+    each): the same file under this game folder, found by the longest tail of the path that exists there"""
+    if not path or os.path.exists(path):
+        return path
+    parts = [x for x in path.replace("\\", "/").split("/") if x]
+    for i in range(len(parts)):
+        q = os.path.join(game, *parts[i:])
+        if os.path.exists(q):
+            return q
+    return path
+
+
+def replace_model(game, mod, model, costumes=("main", "alt"), log=print, character=1):
+    """character = 1 / 2 on a two-character (sidekick) fighter: which of the two the new model is; the other one
+    keeps its own model and both are built into one body again (sidekick.rebuild_body)"""
     import mkd_model
     mdir = fighters.mod_path(game, mod)
+    jp0, info0 = _editor_json(game, mod)
+    sk = info0.get("sidekick")
+    if sk and sk.get("first") and sk.get("second"):
+        import sidekick
+        sk["first"], sk["second"] = in_game_folder(game, sk["first"]), in_game_folder(game, sk["second"])
+        first, second = (model, sk["second"]) if character == 1 else (sk["first"], model)
+        for q in (first, second):
+            if not os.path.exists(q):
+                raise SystemExit("the other character's model is gone: %s (pick it again with Second character... "
+                                 "in the Model tab)" % q)
+        done = sidekick.rebuild_body(game, mod, first, second, costumes, log=log)
+        sk["first" if character == 1 else "second"] = os.path.abspath(model)
+        info0["sidekick"] = sk
+        if character == 1:
+            for c in done:
+                info0.setdefault("models", {})[c] = os.path.abspath(model)
+        json.dump(info0, open(jp0, "w"), indent=1)
+        log("%s character: %s" % ("first" if character == 1 else "second", os.path.basename(model)))
+        return done
     if "alt" in costumes:
         add_alt_costume(game, mod, log=log)
     bdir = os.path.join(mdir, "editor_models")

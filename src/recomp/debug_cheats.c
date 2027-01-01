@@ -661,6 +661,12 @@ void mkd_debug_cheats_tick(MkdBridge *bridge)
                     float *m = (float *)b;
                     printf(" s%u(%d,%d,%d)", slots[k], (int)(m[12] * 1000), (int)(m[13] * 1000), (int)(m[14] * 1000));
                 }
+                {   /* object height and the lowest bone (about the feet) */
+                    u32 nb = *(volatile u32 *)(f + 0x4Cu);
+                    float lo = 1e9f;
+                    for (u32 k = 0; k < nb && k < 128; k++) { u32 b = *(u32 *)(bones + k * 4); if (b && ((float *)b)[12] != 0.0f && ((float *)b)[13] < lo) lo = ((float *)b)[13]; }
+                    printf(" obj_y %d low %d", (int)(*(float *)(f + 0xA4) * 1000), lo < 1e8f ? (int)(lo * 1000) : -1);
+                }
                 printf("\n");
             }
             {   /* *0x5FF458 = current pack descriptor used by the by-name lookup FUN_0012D1D0 */

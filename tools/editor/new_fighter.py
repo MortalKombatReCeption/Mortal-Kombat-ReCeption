@@ -76,8 +76,11 @@ def clear_specials(m_edit, log=print):
             log("%s: special-move list emptied" % os.path.basename(path))
 
 
-def create(game, mod_id, name, body="male", model=None, styles=(), voice=None, log=print):
-    """styles = [(donor Fighter, donor slot 1-3) or None] x 3, voice = Fighter or None"""
+def create(game, mod_id, name, body="male", model=None, styles=(), voice=None, log=print, sidekick_model=None):
+    """styles = [(donor Fighter, donor slot 1-3) or None] x 3, voice = Fighter or None,
+    sidekick_model = a second character's model (two characters in one fighter, sidekick.py)"""
+    if sidekick_model and not model:
+        raise NewFighterError("a sidekick fighter needs the first character's model too")
     if body not in BASES:
         raise NewFighterError("body must be male or female")
     base = fighters.neutral_fighter(game, body)
@@ -124,6 +127,9 @@ def create(game, mod_id, name, body="male", model=None, styles=(), voice=None, l
                 if q not in reqs:
                     reqs.append(q)
             fighter_mod.EditMod(game, mod_id).set_requires(reqs)
+        if sidekick_model:
+            import sidekick
+            sidekick.make(game, mod_id, model, sidekick_model, log=log)
         # pictures
         import pictures
         hp, bp = placeholder_pictures(name)

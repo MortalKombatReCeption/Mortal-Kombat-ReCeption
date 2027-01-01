@@ -10,7 +10,7 @@ G="${GTK3_WIN:-$REPO/third_party/win/gtk3/ucrt64}"
 O="$REPO/build/win/launcher"; T="$O/obj"; mkdir -p "$T"
 export PKG_CONFIG_LIBDIR="$G/lib/pkgconfig"
 CF="$(pkg-config --define-prefix --cflags gtk+-3.0)"; LB="$(pkg-config --define-prefix --libs gtk+-3.0)"
-for f in launcher_ui.c launcher_core.c xiso_c.c mkda_conv.c ../pc/mods.c; do
+for f in launcher_ui.c launcher_core.c launcher_pads.c xiso_c.c mkda_conv.c ../pc/mods.c; do
     "$CC" -O2 -w -include "$L/../pc/win/pc_compat.h" $CF -c "$L/$f" -o "$T/$(basename "${f%.c}").o"
 done
 "$CC" -o "$O/mkd_launcher.exe" "$T"/*.o -mwindows $LB

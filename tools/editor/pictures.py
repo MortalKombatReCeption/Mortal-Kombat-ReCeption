@@ -156,7 +156,8 @@ def put_items(d, per_section):
 def ensure_shared(game, log=print):
     """the pselect.ssf the editor writes into: da_select's, else mods/ed_select's (made on first use)"""
     mods = os.path.join(game, "mods")
-    da = fighters.find_ci(os.path.join(mods, "da_select"), PSEL) if os.path.isdir(os.path.join(mods, "da_select")) else None
+    dsel = fighters.mod_path(game, "da_select")
+    da = fighters.find_ci(dsel, PSEL) if os.path.isdir(dsel) else None
     d = os.path.join(mods, SHARED)
     if da:
         # an ed_select made before the first import stays up to date too (whichever is last wins)
@@ -171,7 +172,7 @@ def ensure_shared(game, log=print):
         data = open(base, "rb").read()
         # pictures of every other mod's own pselect.ssf (this copy hides them once it is last)
         for m, on in fighters.enabled_mods(game):
-            o = fighters.find_ci(os.path.join(mods, m), PSEL)
+            o = fighters.find_ci(fighters.mod_path(game, m), PSEL)
             if o and os.path.abspath(o) != os.path.abspath(base) and m != SHARED:
                 data = merge_missing(data, open(o, "rb").read())
         open(p, "wb").write(data)

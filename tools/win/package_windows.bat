@@ -29,5 +29,6 @@ robocopy "%REPO%\build\win\tools" "%RT%" /e /njh /njs /nfl /ndl >nul
 copy /y "%REPO%\build\win\starters\*.exe" "%O%\" >nul
 mkdir "%O%\mods"
 copy /y "%REPO%\MODDING.md" "%O%\mods\" >nul
+copy /y "%REPO%\recomplauncher.json" "%O%\" >nul
 copy /y "%REPO%\CUSTOM_MOVES.md" "%O%\mods\" >nul
 echo built %O%

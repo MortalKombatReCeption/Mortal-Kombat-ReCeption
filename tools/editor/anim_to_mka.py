@@ -125,7 +125,7 @@ def main(a):
     ap.add_argument("out")
     ap.add_argument("--clip", default="0")
     ap.add_argument("--skin", default="0")
-    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo", "hctp"))
+    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo"))
     ap.add_argument("--install", nargs=3, metavar=("GAME", "MOD", "ID"))
     ap.add_argument("--style", type=int, choices=(1, 2, 3), help="only while that style is active (ids < 100)")
     o = ap.parse_args(a)

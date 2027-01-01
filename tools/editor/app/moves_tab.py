@@ -313,8 +313,10 @@ class MovesTab(QtWidgets.QWidget):
         self.styles.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.styles.setMaximumHeight(130)
 
-        self.sp = QtWidgets.QTableWidget(0, 6)
-        self.sp.setHorizontalHeaderLabels(["Type", "Move (script)", "Name in the move list", "Input (click to change)", "Window", ""])
+        self.sp = QtWidgets.QTableWidget(0, 7)
+        self.sp.setHorizontalHeaderLabels(["Type", "Move (script)", "Name in the move list", "Input (click to change)", "Window", "",
+                                           "Character"])
+        self.sp.setColumnHidden(6, True)          # only sidekick fighters (two characters, tools/editor/sidekick.py)
         self.sp.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
         self.sp.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.Stretch)
         self.sp.setColumnWidth(3, 190)
@@ -432,6 +434,7 @@ class MovesTab(QtWidgets.QWidget):
         self.sp.setRowCount(0)
         for e in self.mv["specials"]:
             self._add_row(e)
+        self.sp.setColumnHidden(6, not (self.edit is not None and self.edit.is_sidekick()))
         self.sp.setEditTriggers(QtWidgets.QAbstractItemView.AllEditTriggers if editable else QtWidgets.QAbstractItemView.NoEditTriggers)
         self.ml.clear()
         groups = {}
@@ -469,7 +472,11 @@ class MovesTab(QtWidgets.QWidget):
         win.setValue(e.get("window") or 0)
         rm = QtWidgets.QPushButton("Remove")
         rm.clicked.connect(lambda _=False, w=rm: self._remove(w))
-        for c, w in enumerate((kind, move, name, inputs, win, rm)):
+        who = QtWidgets.QComboBox()
+        who.addItems(["First", "Second"])
+        who.setCurrentIndex(1 if e.get("partner") else 0)
+        who.setToolTip("Sidekick fighters: whose move this is (the second character's moves only work while it is out)")
+        for c, w in enumerate((kind, move, name, inputs, win, rm, who)):
             if not editable:
                 w.setEnabled(False)
             self.sp.setCellWidget(r, c, w)
@@ -513,7 +520,7 @@ class MovesTab(QtWidgets.QWidget):
                 raise fighter_mod.EditorError("row %d: the input has no direction" % (r + 1))
             mv = self.sp.cellWidget(r, 1)
             func = mv.currentIndex() + 1 if k == "fatality" else 3 if k == "harakiri" else mv.currentData()
-            out.append({"kind": k, "button": cell.button, "func": func,
+            out.append({"kind": k, "button": cell.button, "func": func, "partner": self.sp.cellWidget(r, 6).currentIndex() == 1,
                         "dirs": dirs, "window": self.sp.cellWidget(r, 4).value() or None,
                         "id": e0.get("id") if e0.get("kind") == k and e0.get("func") == func else None,
                         "extra": e0.get("extra", []) if e0.get("kind") == k and e0.get("func") == func else []})
@@ -532,7 +539,7 @@ class MovesTab(QtWidgets.QWidget):
                 names[rows[r]["func"]] = w.text().strip()
         clash = {}
         for e in rows:
-            key = (e["button"], tuple(e["dirs"]), e["kind"] in ("fatality", "harakiri"), e["kind"] == "air")
+            key = (e["button"], tuple(e["dirs"]), e["kind"] in ("fatality", "harakiri"), e["kind"] == "air", e.get("partner", False))
             clash.setdefault(key, []).append(e)
         dup = [v for v in clash.values() if len(v) > 1]
         if dup and QtWidgets.QMessageBox.question(
@@ -609,6 +616,12 @@ class MovesTab(QtWidgets.QWidget):
         if not d.exec() or not d.choice:
             return
         c = d.choice
+        partner = False
+        if self.edit.is_sidekick():
+            who, ok = QtWidgets.QInputDialog.getItem(self, "Move", "Whose move is it?", ["First character", "Second character"], 0, False)
+            if not ok:
+                return
+            partner = who.startswith("Second")
         new_req = [m for m in c["donor"].requires if m not in self.edit.requires()]
         if new_req and QtWidgets.QMessageBox.question(
                 self, "Move", "This move comes from %s.\nYour fighter will then need the mod(s) %s installed "
@@ -616,7 +629,8 @@ class MovesTab(QtWidgets.QWidget):
                 != QtWidgets.QMessageBox.Yes:
             return
         clash = [e for e in self.mv["specials"] if e["button"] == c["button"] and e["dirs"] == c["dirs"]
-                 and (e["kind"] in ("fatality", "harakiri")) == (c["kind"] in ("fatality", "harakiri"))]
+                 and (e["kind"] in ("fatality", "harakiri")) == (c["kind"] in ("fatality", "harakiri"))
+                 and bool(e.get("partner")) == partner]
         if clash and QtWidgets.QMessageBox.question(
                 self, "Move", "%s already uses that button and input; only one of the two will work.\n\n"
                 "Add the move anyway (change the input later)?" % clash[0]["name"]) != QtWidgets.QMessageBox.Yes:
@@ -631,7 +645,8 @@ class MovesTab(QtWidgets.QWidget):
         try:
             QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
             self.edit.add_move(c["donor"], c["func_name"], c["kind"], c["button"], c["dirs"],
-                               window=c["window"] if c["kind"] not in ("fatality", "harakiri") else None, slot=c["slot"], name=c["name"], log=log.append)
+                               window=c["window"] if c["kind"] not in ("fatality", "harakiri") else None, slot=c["slot"], name=c["name"], log=log.append,
+                               partner=partner)
         except fighter_mod.EditorError as e:
             QtWidgets.QMessageBox.warning(self, "Move", str(e))
         finally:

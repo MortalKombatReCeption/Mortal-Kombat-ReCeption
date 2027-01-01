@@ -440,9 +440,12 @@ static u32 mk_gun(int p, int load)
     if (rs_dbg_special()) printf("[mka] P%d gun %x matcher %x\n", p + 1, obj, g->m);
     return obj;
 }
+static void ma_op(u32 op, u32 *a);
+static void mp_spear_grab(u32 f);                  /* modprops.inc.c */
 static void rs_mka(u32 *a)
 {
     u32 op = a[0], me = CYU(0x005FE9DCu);
+    if (op >= 0x200u && op < 0x300u) { ma_op(op, a + 1); return; }
     int p = rs_cur_player_any();
     a++;
     switch (op) {
@@ -587,6 +590,14 @@ static void rs_mka(u32 *a)
         CYF(a[0] + 0xA0u) = y[0] + dx * k; CYF(a[0] + 0xA4u) = CYF(0x00620F54u) - 1.9f; CYF(a[0] + 0xA8u) = y[2] + dz * k;
         CYF(a[0] + 0xD4u) = CYF(me + 0xD4u) + 3.14159274f;
         }
+        break;
+    case 0x142: mp_spear_grab(CYU(0x005FE9E0u)); break;                                      /* 0x300006F: spear into the hand (grab) */
+    case 0x13F: if (a[0] && a[2]) rs_bone_point(a[0], a[1], 0.0f, 0.0f, 0.0f, (float *)a[2]); break;    /* 0x3000237 get_bone_world_pos */
+    case 0x140: case 0x141: if (a[0]) {                                                    /* 0x100015D / E hide / unhide_sobj: */
+        u32 blk[2] = { 1u, a[0] }, sv = CYU(0x005FF46Cu);                                    /* Armageddon's sub-object lookup can */
+        CYU(0x005FF46Cu) = (u32)blk;                                                         /* find none in our model (Ashrah's muzzle) */
+        ((void (*)(void))CYU(0x003F9CF0u + 4u * (op == 0x140 ? 1378u : 1379u)))();
+        CYU(0x005FF46Cu) = sv; }
         break;
     case 0x13A: if (a[0]) {                                                                 /* 0x06A6F0: cloth bones follow the animation (0) or the cloth (1); Meat's eye stalk */
         u32 n = CYU(a[0] + 0x4Cu), bs = CYU(a[0] + 0x48u);

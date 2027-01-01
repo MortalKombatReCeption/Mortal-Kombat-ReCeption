@@ -10,6 +10,7 @@
 #include "texmod.h"
 #include "kreate_pc.h"
 #include "proc.h"
+#include "ctl_route.h"
 #include "../recomp/display_modes.h"
 #include <SDL.h>
 #include <SDL_opengl.h>
@@ -43,6 +44,20 @@ static bool g_cfg_fullscreen;
 static bool g_cfg_no_arenas;   /* launcher: Custom arenas off */
 static unsigned g_cfg_res;     /* index into display_modes.h for the current aspect */
 static char g_cfg_path[512] = "mkd_launcher.json";
+static char g_ctl_cfg[2][CTL_KEYLEN] = { "auto", "auto" };
+static char g_btn_cfg[16] = "auto";       /* "button_icons": auto | xbox | ps2 | gamecube */
+static char g_ctl_cname[2][64];
+static void cfg_str(const char *buf, const char *key, char *out, size_t cap)
+{
+    char k[64];
+    snprintf(k, sizeof(k), "\"%s\"", key);
+    const char *p = strstr(buf, k), *q;
+    if (!p || !(p = strchr(p + strlen(k), ':')) || !(p = strchr(p, '"')) || !(q = strchr(p + 1, '"'))) return;
+    size_t n = (size_t)(q - p - 1);
+    if (n >= cap) n = cap - 1;
+    memcpy(out, p + 1, n);
+    out[n] = 0;
+}
 
 static int cfg_bool(const char *buf, const char *key)
 {
@@ -54,6 +69,7 @@ static int cfg_bool(const char *buf, const char *key)
     if (!p) return -1;
     p++;
     while (*p == ' ' || *p == '\t') p++;
+    if (*p == '"') p++;                     /* "true" in quotes too (RecompLauncher's settings write strings) */
     if (!strncmp(p, "true", 4)) return 1;
     if (!strncmp(p, "false", 5)) return 0;
     return -1;
@@ -80,6 +96,11 @@ static bool load_config(const char *path)
     if (cfg_bool(buf, "custom_arenas") == 0) g_cfg_no_arenas = true;
     if (cfg_bool(buf, "unlock_npcs") == 1) setenv("MKD_UNLOCK_NPCS", "1", 0);
     if (cfg_bool(buf, "fatality_list") == 1) setenv("MKD_FATALITY_LIST", "1", 0);
+    cfg_str(buf, "p1_device", g_ctl_cfg[0], sizeof g_ctl_cfg[0]);
+    cfg_str(buf, "p2_device", g_ctl_cfg[1], sizeof g_ctl_cfg[1]);
+    cfg_str(buf, "p1_device_name", g_ctl_cname[0], sizeof g_ctl_cname[0]);
+    cfg_str(buf, "p2_device_name", g_ctl_cname[1], sizeof g_ctl_cname[1]);
+    cfg_str(buf, "button_icons", g_btn_cfg, sizeof g_btn_cfg);
     const char *p = strstr(buf, "\"mkd_data\"");
     if (p) {
         p = strchr(p + 10, '"');
@@ -154,6 +175,140 @@ static void cfg_save_options(int npcs, int fatlist, int dumptex, int skipintro, 
     printf("[options] unlock_npcs %d, fatality_list %d, dump_textures %d, skip_intro %d, log_audio %d saved\n",
            npcs, fatlist, dumptex, skipintro, logaudio);
 }
+/* ---- Controls: which device is Player 1 / 2 (launcher Controls tab = "p1_device" / "p2_device" in mkd_launcher.json,
+ * GAME OPTIONS > CONTROLLER SLOTS in game). Values: "auto", "keyboard" or a controller key (ctl_route.h); the
+ * controller's name is kept as "p1_device_name" / "p2_device_name" so an unplugged choice can still be shown. */
+static void cfg_save_ctl(void)
+{
+    char buf[4096] = "{\n}\n", v[96];
+    FILE *f = fopen(g_cfg_path, "rb");
+    if (f) { size_t n = fread(buf, 1, sizeof(buf) - 1, f); buf[n] = 0; fclose(f); if (!strchr(buf, '{')) strcpy(buf, "{\n}\n"); }
+    static const char *k[2][2] = { { "p1_device", "p1_device_name" }, { "p2_device", "p2_device_name" } };
+    for (int p = 0; p < 2; p++) {
+        snprintf(v, sizeof v, "\"%s\"", g_ctl_cfg[p]);
+        cfg_set(buf, sizeof(buf), k[p][0], v);
+        snprintf(v, sizeof v, "\"%s\"", g_ctl_cname[p]);
+        cfg_set(buf, sizeof(buf), k[p][1], v);
+    }
+    if (!(f = fopen(g_cfg_path, "wb"))) { printf("[input] could not write %s\n", g_cfg_path); return; }
+    fputs(buf, f);
+    fclose(f);
+}
+static void ctl_clean(char *d, size_t cap, const char *s, int upper)    /* no quotes / backslashes; the game's font: A-Z */
+{
+    size_t n = 0;
+    for (; *s && n + 1 < cap; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\' || c < 32 || c > 126) c = ' ';
+        if (upper && c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
+        d[n++] = (char)c;
+    }
+    d[n] = 0;
+}
+/* ---- Button icons (launcher Controls tab "button_icons", GAME OPTIONS > CONTROLLER SLOTS > BUTTON ICONS): the PS2 /
+ * GameCube pictures built into mkd_pc (texmod.c, button_themes.h) replace the button glyphs and menu icons live.
+ * Automatic = by the type of Player 1's controller (keyboard = Xbox). */
+static const char *g_btn_names[4] = { "auto", "xbox", "ps2", "gamecube" };
+static int btn_setting(void)
+{
+    for (int i = 0; i < 4; i++) if (!strcmp(g_btn_cfg, g_btn_names[i])) return i;
+    return 0;
+}
+static void btn_tick(MkdBridge *b, const int src[4])
+{
+    static uint32_t seen;
+    static int shown = -1;
+    if (b->btn_seq != seen) {
+        seen = b->btn_seq;
+        if (b->btn_req < 4) {
+            snprintf(g_btn_cfg, sizeof g_btn_cfg, "%s", g_btn_names[b->btn_req]);
+            char buf[4096] = "{\n}\n", v[32];
+            FILE *f = fopen(g_cfg_path, "rb");
+            if (f) { size_t n = fread(buf, 1, sizeof(buf) - 1, f); buf[n] = 0; fclose(f); if (!strchr(buf, '{')) strcpy(buf, "{\n}\n"); }
+            snprintf(v, sizeof v, "\"%s\"", g_btn_cfg);
+            cfg_set(buf, sizeof(buf), "button_icons", v);
+            if ((f = fopen(g_cfg_path, "wb"))) { fputs(buf, f); fclose(f); }
+            printf("[buttons] button icons: %s (saved)\n", g_btn_cfg);
+        }
+    }
+    int set = btn_setting(), want = set, ps[2];
+    for (int p = 0; p < 2; p++) { ps[p] = src[p] >= 0 ? pc_input_slot_style(src[p]) : 1; if (ps[p] < 1) ps[p] = 1; }
+    if (!want) want = ps[0];
+    if (want < 1) want = 1;
+    /* Automatic with two kinds of controllers: each player's half of the controller screen, and the pause menu of
+     * whoever paused, show that player's icons */
+    int pp = b->btn_pause_port < 2u ? (int)b->btn_pause_port : -1;
+    recomp_gl_player_icons(!set && ps[0] != ps[1], ps[0] - 1, ps[1] - 1, pp);
+    b->ctl_screen = (uint32_t)recomp_gl_ctl_screen();
+    b->btn_setting = (uint32_t)set;
+    b->btn_have = (texmod_theme_available(1) ? 4u : 0u) | (texmod_theme_available(2) ? 8u : 0u);
+    b->btn_shown = (uint32_t)want;
+    if (want != shown) {
+        shown = want;
+        texmod_theme_set(want - 1);
+        recomp_gl_retheme();
+        printf("[buttons] showing %s button icons\n", g_btn_names[want]);
+    }
+}
+
+/* every frame: menu changes, the choice list for the menu, and the device of each game port */
+static void ctl_tick(MkdBridge *b, int src[4])
+{
+    static char lkey[8][CTL_KEYLEN], lname[8][64];
+    static uint32_t seen;
+    static int logged = -1;
+    char keys[4][CTL_KEYLEN], names[4][64];
+    for (int s = 0; s < 4; s++) { keys[s][0] = names[s][0] = 0; pc_input_slot_key(s, keys[s], CTL_KEYLEN, names[s], 64); }
+    if (b->ctl_seq != seen) {                              /* GAME OPTIONS > CONTROLLER SLOTS */
+        seen = b->ctl_seq;
+        for (int p = 0; p < 2; p++) {
+            uint32_t i = b->ctl_req[p];
+            if (i >= b->ctl_n || i >= 8) continue;
+            snprintf(g_ctl_cfg[p], CTL_KEYLEN, "%s", lkey[i]);
+            if (i >= 2) ctl_clean(g_ctl_cname[p], 64, lname[i], 0); else g_ctl_cname[p][0] = 0;
+        }
+        cfg_save_ctl();
+        printf("[input] controller slots: player 1 = %s, player 2 = %s (saved)\n", g_ctl_cfg[0], g_ctl_cfg[1]);
+    }
+    /* the list: AUTOMATIC, KEYBOARD, connected controllers, then chosen ones that are unplugged */
+    uint32_t n = 0;
+    snprintf(lkey[n], CTL_KEYLEN, "auto"); snprintf(lname[n++], 64, "Automatic");
+    snprintf(lkey[n], CTL_KEYLEN, "keyboard"); snprintf(lname[n++], 64, "Keyboard");
+    for (int s = 0; s < 4 && n < 8; s++) {
+        if (!keys[s][0]) continue;
+        int dup = 0, same = 0;
+        for (int t = 0; t < 4; t++) if (keys[t][0] && !strcmp(names[t], names[s])) { same++; if (t < s) dup++; }
+        snprintf(lkey[n], CTL_KEYLEN, "%s", keys[s]);
+        if (same > 1) snprintf(lname[n++], 64, "%.56s %d", names[s], dup + 1); else snprintf(lname[n++], 64, "%s", names[s]);
+    }
+    for (int p = 0; p < 2 && n < 8; p++) {
+        int have = 0;
+        for (uint32_t i = 0; i < n; i++) if (!strcmp(lkey[i], g_ctl_cfg[p])) have = 1;
+        if (have) continue;
+        snprintf(lkey[n], CTL_KEYLEN, "%s", g_ctl_cfg[p]);
+        snprintf(lname[n++], 64, "%.48s (unplugged)", g_ctl_cname[p][0] ? g_ctl_cname[p] : "Controller");
+    }
+    for (uint32_t i = 0; i < n; i++) {
+        char up[40];
+        ctl_clean(up, sizeof up, lname[i], 1);
+        if (strcmp(b->ctl_names[i], up)) memcpy(b->ctl_names[i], up, sizeof up);
+    }
+    b->ctl_n = n;
+    for (int p = 0; p < 2; p++) {
+        uint32_t sel = 0;
+        for (uint32_t i = 0; i < n; i++) if (!strcmp(lkey[i], g_ctl_cfg[p])) sel = i;
+        b->ctl_sel[p] = sel;
+    }
+    ctl_route(g_ctl_cfg[0], g_ctl_cfg[1], keys, src);
+    int sig = 0;
+    for (int p = 0; p < 4; p++) sig = sig * 7 + src[p] + 3;
+    if (sig != logged) {
+        logged = sig;
+        for (int p = 0; p < 2; p++)
+            printf("[input] Player %d: %s\n", p + 1, src[p] == CTL_KB ? "keyboard" : src[p] >= 0 ? names[src[p]] : "none");
+    }    btn_tick(b, src);
+}
+
 /* window size / fullscreen for a display mode; fullscreen = the screen switched to that mode (the nearest one it has) */
 static void disp_apply(SDL_Window *win, int wide, unsigned res, int full, bool hidden)
 {
@@ -245,7 +400,7 @@ static const struct { SDL_Scancode k; uint32_t bits; } g_kmap[] = {
     { SDL_SCANCODE_RETURN, 0x1010 }, { SDL_SCANCODE_SPACE, 0x0010 }, { SDL_SCANCODE_Z, 0x1000 },
     { SDL_SCANCODE_ESCAPE, 0x2000 }, { SDL_SCANCODE_X, 0x2000 }, { SDL_SCANCODE_C, KM_X }, { SDL_SCANCODE_V, KM_Y },
     { SDL_SCANCODE_S, KM_BLK }, { SDL_SCANCODE_A, KM_WHT }, { SDL_SCANCODE_Q, KM_LT }, { SDL_SCANCODE_E, KM_RT },
-    { SDL_SCANCODE_BACKSPACE, 0x0020 }, { SDL_SCANCODE_TAB, 0x0080 },
+    { SDL_SCANCODE_BACKSPACE, 0x0020 }, { SDL_SCANCODE_TAB, 0x0080 }, { SDL_SCANCODE_GRAVE, 0x0040 },   /* Tab = R3, ` = L3 (select pages) */
 };
 #define KMAP_N (sizeof(g_kmap) / sizeof(g_kmap[0]))
 
@@ -518,18 +673,15 @@ int main(int argc, char **argv)
             if (!bugreport_pc_tick(bridge->sfd_req_seq != bridge->sfd_ack_seq)) { running = false; continue; }
             kreate_pc_tick(bridge);
             if (br_at && bridge->frame_seq >= br_at) { br_at = 0; bugreport_pc_request("manual"); }
-            /* Player assignment:
+            /* Player assignment (ctl_route.c): launcher Controls tab / GAME OPTIONS > CONTROLLER SLOTS choose a device
+             * per player; "auto" for both = the old rules:
              *   0 controllers  -> keyboard is Player 1
              *   1 controller   -> controller is Player 1, keyboard is Player 2
              *   2+ controllers -> controllers are Players 1..N, keyboard does not play
              * (F1/F2 debug cheat keys always stay on port 0; they are not game buttons.) */
-            int n_pads = pc_input_pad_count();
-            int kb_port = -1;
-            if (n_pads < 2) {
-                for (int p = 0; p < 2; p++) {
-                    if (!pc_input_port_has_pad((uint32_t)p)) { kb_port = p; break; }
-                }
-            }
+            int src[4];
+            ctl_tick(bridge, src);
+            pc_input_set_p1(src[0] >= 0 ? src[0] : -1);
             uint32_t connected = 1u; /* port 0 always present, like a pad in slot 1 */
             for (int port = 0; port < 4; port++) {
                 pc_pad_st gp = {0};
@@ -537,7 +689,7 @@ int main(int argc, char **argv)
                 memset(bridge->pad_analog[port], 0, 8);
                 bridge->pad_lx[port] = bridge->pad_ly[port] = 0;
                 bridge->pad_rx[port] = bridge->pad_ry[port] = 0;
-                if (pc_XInputGetState((uint32_t)port, &gp) == 0) {
+                if (src[port] >= 0 && pc_XInputGetState((uint32_t)src[port], &gp) == 0) {
                     connected |= 1u << port;
                     bridge->pad_buttons[port] = gp.Gamepad.wButtons;
                     memcpy(bridge->pad_analog[port], gp.Gamepad.bAnalogButtons, 8);
@@ -546,7 +698,7 @@ int main(int argc, char **argv)
                     bridge->pad_rx[port] = gp.Gamepad.sThumbRX;
                     bridge->pad_ry[port] = gp.Gamepad.sThumbRY;
                 }
-                if (port == kb_port) {
+                if (src[port] == CTL_KB) {
                     connected |= 1u << port;
                     bridge->pad_buttons[port] |= kbtn & 0xFFFFu;
                     if (kbtn & 0x1000) bridge->pad_analog[port][0] = 0xFF;

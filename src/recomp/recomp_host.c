@@ -222,8 +222,12 @@ static void *ga_fallback(u32 sz, u32 align) {
 static void rs_frame_tick(void);   /* roster.inc.c */
 static void qm_tick(void);         /* menukreate.inc.c: QUIT popup */
 static void ch_tick(void);         /* cheatmenu.inc.c: saved cheat settings */
+static void ch_fps_draw(void);     /* cheatmenu.inc.c: CHEATS > FPS DISPLAY */
+static void ct_panel(void);        /* cheatmenu.inc.c: controller screen panel */
+static void vc_draw(void);         /* vscpu.inc.c: CPU difficulty line */
 static int g_fc_on, g_fc_no_ui, g_fc_no_fighters;   /* freecam.inc.c */
 static int g_fc_menu, g_fc_swallow;                 /* freecam.inc.c */
+static void ps_hint_draw(void);                     /* roster.inc.c */
 static void fc_draw(void);
 static void fc_tick(void);
 static int g_kb_on;                          /* Kreate-A-Fighter screen open: kreate.inc.c */
@@ -1358,7 +1362,7 @@ static const struct { int lo, hi, donor; const char *bank; } g_mod_sounds[] = {
     { 0x7000, 0x7100, 0x99, "mod:da_names" },     /* select-screen names (donor: Scorpion's name) */
     { 0x7100, 0x7200, 0x99, "mod:da_wins" },      /* "<name> wins" */
 };
-/* Mod sound table (roster.ini [sounds], filled by roster.inc.c): id (0x2000..0x6FFF, 0x7200..0x7FFF) -> bank name,
+/* Mod sound table (roster.ini [sounds], filled by roster.inc.c): id (0x2000..0x6FFF, 0x7200..0xFFFF) -> bank name,
  * event, gain, category. The bank is played by name by mkd_pc (a mod ships it as
  * files/sndsxbox/<bank>.mbx/.msx), e.g. the GameCube-only c_goro / fighter_goro banks. */
 #define RS_SND_MAX 12288
@@ -1407,7 +1411,7 @@ static u32 shim_play_sfx_ex(int sound_id, float pan, float vol, float pitch) {
     u32 mod_idx = 0;
     float mod_vol = -1.0f;
     u8 mod_cat = 0;
-    if ((sound_id >= 0x2000 && sound_id < 0x7000) || (sound_id >= 0x7200 && sound_id < 0x8000)) {
+    if ((sound_id >= 0x2000 && sound_id < 0x7000) || (sound_id >= 0x7200 && sound_id < 0x10000)) {   /* 0x8000+: Armageddon fighters from no 22 */
         int k = rs_snd_find(sound_id);
         if (k < 0) return 0u;
         mod_bank = g_rs_snd[k].bank;
@@ -1780,6 +1784,10 @@ static int coll_log_wrap(int *ev) {
                g_bridge ? g_bridge->frame_seq : 0u, ev[0], ev[1], ev[4], f, st,
                cp ? cp[0] : 0.f, cp ? cp[1] : 0.f, cp ? cp[2] : 0.f, r, (u32)__builtin_return_address(0),
                p1 ? p1[0] : 0.f, p1 ? p1[1] : 0.f, p1 ? p1[2] : 0.f, p2 ? p2[0] : 0.f, p2 ? p2[1] : 0.f, p2 ? p2[2] : 0.f);
+        if (f >= 0x00010000u) {     /* the generic arena callback's own gate (0x2D8F0): fighter +0x14, *(fighter +0x18) +0x5C */
+            u32 q = *(u32 *)(f + 0x18u);
+            printf("[coll]   gate: +14 %08X +18 %08X ->5C %08X\n", *(u32 *)(f + 0x14u), q, q >= 0x10000u ? *(u32 *)(q + 0x5Cu) : 0u);
+        }
     }
     return r;
 }
@@ -1864,13 +1872,13 @@ static u32 __attribute__((stdcall)) shim_D3DSwap(u32 flags) {
          * (select screen -> fight load), e.g. 42 = first roster fighter for "fatality on Reptile". */
         static int f2 = -2;
         if (f2 == -2) { const char *e = getenv("MKD_FORCE_P2"); f2 = -1; if (e) { int v = 0; while (*e >= '0' && *e <= '9') v = v * 10 + (*e++ - '0'); f2 = v; } }
-        if (f2 >= 0 && frame > 1500 && *(volatile u32 *)0x00621088u == 0 && *(volatile u32 *)0x00621084u < 112u)
+        if (f2 >= 0 && frame > 1500 && *(volatile u32 *)0x00621088u == 0 && *(volatile u32 *)0x00621084u < 176u)
             *(volatile u32 *)0x00621084u = (u32)f2;
     }
     {   /* MKD_FORCE_P1=<id>: the same for P1 (0x621018, fighter object 0x62101C) */
         static int f1 = -2;
         if (f1 == -2) { const char *e = getenv("MKD_FORCE_P1"); f1 = -1; if (e) { int v = 0; while (*e >= '0' && *e <= '9') v = v * 10 + (*e++ - '0'); f1 = v; } }
-        if (f1 >= 0 && frame > 1500 && *(volatile u32 *)0x0062101Cu == 0 && *(volatile u32 *)0x00621018u < 112u)
+        if (f1 >= 0 && frame > 1500 && *(volatile u32 *)0x0062101Cu == 0 && *(volatile u32 *)0x00621018u < 176u)
             *(volatile u32 *)0x00621018u = (u32)f1;
     }
     {   /* MKD_FORCE_ALT=<mask>: test aid, alt costume for P1 (bit 0) / P2 (bit 1) while that player's
@@ -1905,6 +1913,10 @@ static u32 __attribute__((stdcall)) shim_D3DSwap(u32 flags) {
             for (u32 i = 0; i < g_bridge->cmd3d_count; i++) g_bridge->cmds3d[i].order2d = 0;
         }
         fc_draw();                      /* freecam.inc.c: the controls panel */
+        ch_fps_draw();
+        ct_panel();                     /* cheatmenu.inc.c: PLAYER 1 / 2 + BUTTON ICONS on the controller screen */
+        vc_draw();                      /* vscpu.inc.c: CPU difficulty on the select screen (RT) */
+        ps_hint_draw();                 /* roster.inc.c: "L3" / "R3" beside the select grid when it has more pages */
         ar_flare_emit();                /* arena.inc.c: Deadly Alliance's lens flare (after the free camera's interface cut) */
         coll_log_tick();
         {
@@ -1921,7 +1933,8 @@ static u32 __attribute__((stdcall)) shim_D3DSwap(u32 flags) {
             last_us = now; g_io_us = 0; g_io_calls = 0; g_io_bytes = 0;
             g_main_last_swap_ms = (u32)(now >> 10);
         }
-        if (getenv("MKD_DBG_P2HP")) { /* test aid: clamp P2 health (float @ 0x0062103C) so rounds end in one hit */
+        if (getenv("MKD_DBG_P2HP") && frame >= ({ const char *e_ = getenv("MKD_DBG_P2HP"); u32 v_ = 0; while (*e_ >= 0x30 && *e_ <= 0x39) v_ = v_ * 10u + (u32)(*e_++ - 0x30); v_; })) { /* test aid: clamp P2 health (float @ 0x0062103C) so rounds end in one hit
+                                                       (a value > 1 = only from that frame on) */
             float *hp = (float *)0x0062103cu;
             if ((frame % 120) == 0) printf("[dbg] hp p1=%f p2=%f\n", *(float *)0x00620fd0u, *hp);
             if (*hp > 0.02f && *hp <= 1.5f) *hp = 0.02f;
@@ -1991,6 +2004,36 @@ static CachedTexEntry g_cached_tex[MAX_CACHED_TEX];
 static int g_num_cached_tex = 0;
 static CachedTexEntry g_pending_tex[512];
 static int g_num_pending_tex = 0;
+
+/* PLAYER VS CPU (vscpu.inc.c): player 2's cursor box PS_P2_HL (screen_engine.ssf, select screen) is sent as
+ * tools/menu/cpu_box.png while the mode is on. Found by the texture-pack hash of its upload (src/pc/texmod.c). */
+static int g_vc_on;
+static u32 g_vc_hl_tex;
+#include "cpu_box.h"
+/* CPU VS CPU (vscpu.inc.c): player 1's cursor box PS_P1_HL becomes tools/menu/cpu_box_p1.png as well */
+static int g_cc_on;
+static u32 g_cc_hl_tex;
+#include "cpu_box_p1.h"
+static uint64_t vc_texhash(u32 w, u32 h, u32 fmt, const u8 *data, u32 bytes)
+{
+    uint64_t x = 0x9E3779B97F4A7C15ull ^ ((uint64_t)w << 32) ^ ((uint64_t)h << 8) ^ fmt;
+    u32 i = 0;
+    for (; i + 8 <= bytes; i += 8) { uint64_t v; memcpy(&v, data + i, 8); x ^= v; x *= 0xff51afd7ed558ccdull; x ^= x >> 32; }
+    for (; i < bytes; i++) { x ^= data[i]; x *= 0x100000001b3ull; }
+    x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ull; x ^= x >> 33;
+    return x;
+}
+static void vc_box_fill(u8 *dst, int p1)         /* 256x256 linear BGRA */
+{
+    memset(dst, 0, 256u * 256u * 4u);
+    if (p1) {
+        for (u32 y = 0; y < CPU1_BOX_H; y++)
+            memcpy(dst + ((CPU1_BOX_Y + y) * 256u + CPU1_BOX_X) * 4u, g_cpu_box_p1 + y * CPU1_BOX_W * 4u, CPU1_BOX_W * 4u);
+        return;
+    }
+    for (u32 y = 0; y < CPU_BOX_H; y++)
+        memcpy(dst + ((CPU_BOX_Y + y) * 256u + CPU_BOX_X) * 4u, g_cpu_box + y * CPU_BOX_W * 4u, CPU_BOX_W * 4u);
+}
 
 static int is_tex_cached(u32 id, u32 data, u32 pdat, u32 fmt) {
     for (int i = g_num_pending_tex - 1; i >= 0; i--) {
@@ -2238,6 +2281,11 @@ static void record_d3d_tex_stage(MkdDrawCmd *cmd, u32 tex, u32 stage) {
         }
         key = fmt ^ (hsh & 0xFFFF00FFu);            /* bits 8-15 stay the format byte */
     }
+    int vc_box = g_vc_on && g_vc_hl_tex && tex == g_vc_hl_tex && dfmt == 0x0B;
+    int cc_box = g_cc_on && g_cc_hl_tex && tex == g_cc_hl_tex && dfmt == 0x0B;
+    if (cc_box) vc_box = 1;
+    int vc_keyed = vc_box;
+    if (vc_box) key ^= cc_box ? 0x005A0000u : 0x00A50000u;                  /* its own cache entry: switching the mode re-sends it */
     if (!sh_dirty(data) && is_tex_cached(tex, data, pdat, key)) return;
     u32 w = 0, h = 0, bytes = 0, mfmt = MKD_TEX_BGRA8;
     if (dfmt == 0x12 || dfmt == 0x1E || dfmt == 0x11 || dfmt == 0x3F) {
@@ -2286,6 +2334,24 @@ static void record_d3d_tex_stage(MkdDrawCmd *cmd, u32 tex, u32 stage) {
             memcpy(&g_bridge->tex_pool[g_bridge->tex_pool_used],
                    (const void *)(0x80000000u | pdat), 1024u);
             memcpy(&g_bridge->tex_pool[g_bridge->tex_pool_used + 1024u], px, w * h);
+            if (w == 256u && h == 256u && tex != g_vc_hl_tex &&
+                vc_texhash(w, h, mfmt, &g_bridge->tex_pool[g_bridge->tex_pool_used], bytes) == 0x96c2c96282c83c4full) {
+                g_vc_hl_tex = tex;
+                printf("[vscpu] player 2 cursor box is D3D tex %08X\n", tex);
+                vc_box = g_vc_on;
+            }
+            if (w == 256u && h == 256u && tex != g_cc_hl_tex &&
+                vc_texhash(w, h, mfmt, &g_bridge->tex_pool[g_bridge->tex_pool_used], bytes) == 0xbbd16f546e77a6a3ull) {
+                g_cc_hl_tex = tex;
+                printf("[vscpu] player 1 cursor box is D3D tex %08X\n", tex);
+                if (g_cc_on) vc_box = cc_box = 1;
+            }
+            if (vc_box && g_bridge->tex_pool_used + 256u * 256u * 4u <= MKD_TEX_POOL_SIZE) {
+                vc_box_fill(&g_bridge->tex_pool[g_bridge->tex_pool_used], cc_box);
+                cmd->tex_fmt = mfmt = MKD_TEX_BGRA8;
+                cmd->tex_bytes = bytes = 256u * 256u * 4u;
+                if (!vc_keyed) key ^= cc_box ? 0x005A0000u : 0x00A50000u;
+            }
         } else {
             u8 *dst_px = &g_bridge->tex_pool[g_bridge->tex_pool_used];
             memcpy(dst_px, px, bytes);
@@ -2828,7 +2894,17 @@ static void decode_3d_vertex(const u8 *vp, u32 stride, const u8 *vp1, u32 stride
         out->u = fp[4];
         out->v = fp[5];
         u32 c = dp[3];
-        u32 ca = allow_alpha ? 0xD8u : 0xFFu;
+        /* 85% opaque only for the pixel-shader reflective floors (TSS stage 1 COLOROP = DISABLE: Beetle Lair,
+         * Slaughterhouse), which sit over a mirrored room. Fixed-function floors (Netherbelly's deck, stage 1
+         * COLOROP 7) keep their vertex alpha: at 85% the real lower deck and the sea showed through (user report
+         * Jan 1 2027). MKD_FLOOR_ALPHA_OLD=1 = old rule. */
+        u32 ca = 0xFFu;
+        if (allow_alpha) {
+            static int old = -1; if (old < 0) old = getenv("MKD_FLOOR_ALPHA_OLD") != 0;
+            ca = (old || *(const u32 *)0x002f7c80u == 1u) ? 0xD8u : (c >> 24);
+            { static u32 st = 0xFFFFFFFFu; if (ca != 0xD8u && st != *(u32 *)0x00620F38u) { st = *(u32 *)0x00620F38u;
+                printf("[floor] stage %u: fixed-function floor (stage 1 op %u), vertex alpha %02X\n", st, *(const u32 *)0x002f7c80u, ca); } }
+        }
         float vr = (float)((c >> 16) & 0xFFu) / 255.0f;
         float vg = (float)((c >> 8)  & 0xFFu) / 255.0f;
         float vb = (float)( c        & 0xFFu) / 255.0f;
@@ -3223,6 +3299,11 @@ static void dbg3d_log(const char *kind, u32 stride, u32 stride1, u32 vdat1, u32 
            *(u32 *)0x002f7ec0u, *(u32 *)0x002f7ec4u, *(u32 *)0x002f7eb8u, *(u32 *)0x002f7ed0u,
            *(u32 *)0x002f7c00u, *(u32 *)0x002f7c08u, *(u32 *)0x002f7c0cu, *(u32 *)0x002f7c10u, *(u32 *)0x002f7c18u,
            *(u32 *)0x002f7c80u, *(u32 *)0x002f7c90u, *(u32 *)0x002f7f14u, *(u32 *)0x002f7f08u, *(u32 *)0x002f7f04u);
+    if (getenv("MKD_DBG_RS")) {                           /* render states 64..140 (colour write 67, stencil, ...) */
+        printf("[rs] #%u", seq);
+        for (u32 r = 64; r < 141; r++) printf(" %u=%X", r, *(u32 *)(0x002f7dd0u + 4u * r));
+        printf("\n");
+    }
     if (stride == 68u && getenv("MKD_DBG_FLOOR")) {      /* floor draws: all 4 stages, their TSS, the VS constants */
         printf("[floor] t2=%08X t3=%08X", *(u32 *)(0x002f8070u + 0x0f90u), *(u32 *)(0x002f8070u + 0x0f94u));
         for (int st = 0; st < 4; st++) { printf(" | s%d", st); for (int t = 0; t < 32; t++) printf(" %X", *(u32 *)(0x002f7c00u + 0x80u * st + 4u * t)); }
@@ -3251,6 +3332,14 @@ static void dbg3d_entry(const char *kind, u32 a, u32 b) {
     printf("[d3dentry] %s a=%u b=%u str=%u str1=%u vb=%08X vb1=%08X vs=%08X t0=%08X(f%02X) offrt=%d rt=%08X\n", kind, a, b,
            *(u32 *)0x002fa568u, *(u32 *)0x002fa574u, *(u32 *)0x002fa570u, *(u32 *)0x002fa57cu, *(u32 *)0x00480fe0u,
            t0, t0 ? (*(u32 *)(t0 + 12) >> 8) & 0xFFu : 0u, is_offscreen_rt(), *(u32 *)(*(u32 *)0x002f8068u + 0x1a04u));
+    if (getenv("MKD_DBG_RS")) {
+        printf("[rsentry]");
+        for (u32 r = 50; r < 150; r++) printf(" %u=%X", r, *(u32 *)(0x002f7dd0u + 4u * r));
+        printf(" | tss0 %X %X %X %X | VS c96..:", *(u32 *)0x002f7c00u, *(u32 *)0x002f7c08u, *(u32 *)0x002f7c10u, *(u32 *)0x002f7c18u);
+        for (int k = 0; k < 192; k++) { const float *c = (const float *)0x002f6fb0u + 4 * k;
+            if (c[0] || c[1] || c[2] || c[3]) printf(" c%d=%.3f,%.3f,%.3f,%.3f", k - 96, c[0], c[1], c[2], c[3]); }
+        printf("\n");
+    }
 }
 
 /* A frozen fighter (fighter+0x1C bit 1, FUN_0007FA50) gets the game's ice texture as a reflection map on every
@@ -3272,7 +3361,10 @@ static int dual_pass_wanted(void)
     u32 st = *(u32 *)0x002fa568u;
     if (st == 36u && *(u32 *)(0x002f8070u + 0x0f88u) && *(u32 *)(0x002f8070u + 0x0f8cu) && *(u32 *)0x002F7C80u == 4u)
         return 1;
-    if (st == 68u && !off68 && *(u32 *)(0x002f8070u + 0x0f90u) && *(u32 *)(0x002f8070u + 0x0f8cu) &&
+    /* only the pixel-shader floors (Beetle Lair, Slaughterhouse: TSS stage 1 COLOROP = DISABLE) have a light map in
+       stage 2; on fixed-function floors (Netherbelly: stage 1 in use) slot 2 holds a STALE texture from an earlier
+       draw / arena (user report Dec 31: hard-edged dark rectangle on Netherbelly's floor) */
+    if (st == 68u && !off68 && *(u32 *)0x002F7C80u == 1u && *(u32 *)(0x002f8070u + 0x0f90u) && *(u32 *)(0x002f8070u + 0x0f8cu) &&
         !(*(u32 *)0x004573ecu != 0xFFFFFFFFu && *(u32 *)0x00480fe0u == *(u32 *)0x004573ecu))
         return 2;
     return 0;
@@ -3443,6 +3535,17 @@ static u32 draw_indexed_3d(
         rt_note("site1", *(u32 *)0x002fa568u, 0);
         if (stride == 22u && vb >= 0x00010000u) sh_silhouette(prim, (const u16 *)idata_addr, icnt, *(u32 *)(vb + 4));
         return 0;
+    }
+    /* Each fighter's REFLECT body (stride 22, untextured, unlit, colour = the vertex colour, white) is drawn mirrored
+       under the floor every frame: on the Xbox it is a white MASK that the reflective floors' pixel shader uses for
+       the floor reflection. We don't emulate that floor effect, so the mask only showed as solid white figures under
+       or through floors (user report Dec 31: free camera under Sky Temple; see-through floors). Not drawn
+       (MKD_SHOW_REFLECT_MASK=1 = draw it as before). The off-screen copy (shadow pass) is handled above. */
+    if (stride == 22u && !*(u32 *)(0x002f8070u + 0x0f88u) && !*(u32 *)(0x002f8070u + 0x0f8cu) && !*(u32 *)0x002f7f68u &&
+        *(u32 *)0x002f7c00u == 2u && *(u32 *)0x002f7c08u == 0u) {
+        static int show = -1;
+        if (show < 0) show = getenv("MKD_SHOW_REFLECT_MASK") != 0;
+        if (!show) return 0;
     }
     /* Skip Xbox destination-alpha-only gloss mask pass (0x001d4297 sets COLORWRITEENABLE to alpha-only) */
     if (stride == 68 && *(u32 *)0x004573ecu != 0xFFFFFFFFu && *(u32 *)0x00480fe0u == *(u32 *)0x004573ecu) {
@@ -5440,12 +5543,14 @@ static u32 shim_objheap_alloc(u32 size)
 #include "roster.inc.c"
 #include "arena.inc.c"
 #include "arenazone.inc.c"
+#include "mkanis.inc.c"
 #include "arenamove.inc.c"
 #include "cheatmenu.inc.c"
 #include "menukreate.inc.c"
 #include "freecam.inc.c"
 #include "kreate.inc.c"
 #include "fatpractice.inc.c"
+#include "vscpu.inc.c"
 
 static char g_err_cwd[1024];
 void _start(int argc, char **argv)
@@ -5604,8 +5709,8 @@ void _start(int argc, char **argv)
     patch_jmp(0x001B6FB0, shim_play_sfx);           /* Play 2D SFX / VO / music via SDL2 bridge */
     /* the "play VO later" / "play if valid" wrappers (select-screen name calls go through both)
      * reject ids >= 0x1C38; mod sounds use 0x7000+ (shim_play_sfx_ex) */
-    if (*(u32 *)0x001B7527u == 0x1C38u) *(u32 *)0x001B7527u = 0x8000u;
-    if (*(u32 *)0x001B6F86u == 0x1C38u) *(u32 *)0x001B6F86u = 0x8000u;
+    if (*(u32 *)0x001B7527u == 0x1C38u) *(u32 *)0x001B7527u = 0x10000u;
+    if (*(u32 *)0x001B6F86u == 0x1C38u) *(u32 *)0x001B6F86u = 0x10000u;
     patch_jmp(0x001B73B0, shim_play_sfx_pan_pitch); /* Play panned / 3D emitter SFX & VO */
     patch_jmp(0x001B71F0, shim_update_voice_vol);   /* Update active voice volume */
     patch_jmp(0x001B7260, shim_update_voice_pan_vol);/* Update active 3D voice pan & volume */
@@ -5697,6 +5802,7 @@ void _start(int argc, char **argv)
     apply_kreate_menu();                    /* KREATE-A-FIGHTER row in the main menu (menukreate.inc.c) */
     apply_kreate();                         /* the screen behind it (kreate.inc.c) */
     apply_fatpractice();                    /* FATALITY PRACTICE (fatpractice.inc.c) */
+    apply_vscpu();                          /* PLAYER VS CPU (vscpu.inc.c) */
     apply_plugins();                        /* code plugins from mods/<id>/code (plugins.inc.c) */
     /* Let's inspect/call entry point! */
     printf("[recomp] Jumping to XBE entry %08X...\n", ep);

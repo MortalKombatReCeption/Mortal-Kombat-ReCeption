@@ -124,8 +124,53 @@ fighter("cyrax", "CYRAX", 22, 0x80027, "fighter_cyrax", "c_cyrax", {
     "EXPLODING TELEPORT": "cyrax_teleport", "SLICE AND DICE": "cyrax_slice_and_dice"}, ("NINJITSU", "PULSEBLADES"),
     air2={"EXPLODING TELEPORT": "cyrax_teleport_air"})
 
-RX_BASE = lambda f: 0x200 + 0x40 * f["no"]           # rows of the host's bigger reaction table
-SND_BASE = lambda f: 0x3000 + 0x200 * f["no"]        # +0 voices, +0x60 effect bank, +0x100 single sounds
+
+# Dec 31 2026: the rest of Armageddon's roster (fighters Deception, Deadly Alliance or the GameCube also have; a
+# separate fighter each). Specials from Deception's own tables where the fighter is there (same inputs), else by name.
+fighter('ashrah', 'ASHRAH', 4, 0x80022, 'fighter_ashrah', 'c_ashrah', {'HEAVENLY LIGHT': 'ashrah_projectile_upward', 'LIGHTNING BLAST': 'ashrah_projectile_outward', 'SPIN CYCLE': 'ashrah_vertical_spin', "NATURE'S TORPEDO": 'ashrah_horizontal_spin'}, ('CHOU JIAO', 'KRISS'), pname='ASHRAH')
+fighter('baraka', 'BARAKA', 5, 0x80023, 'fighter_baraka', 'c_baraka', {'FLYING SHARD': 'baraka_projectile', 'MUTANT BLADES': 'baraka_charge', 'CHOP CHOP BLADES': 'baraka_slash'}, ('SILAT', 'BLADES'), pname='BARAKA')
+fighter('boraicho', "BO' RAI CHO", 7, 0x80025, 'fighter_brc', 'c_boraicho', {'PUKE PUDDLE': 'belly_vomit', 'MONKEY FLIPS': 'super_slinky', 'BELLY BASH': 'belly_bump', 'EARTHQUAKE': 'sumo_stomp'}, ('DRUNKEN FIST', 'JOJUTSU'), pname='BORAICHO')
+fighter('cage', 'JOHNNY CAGE', 8, 0x80036, 'fighter_cage', 'c_johnnycage', {'SLIDING UPPERCUT': 'cage_splits_uppercut', 'PLASMIC FIREBALL': 'cage_zap', 'SHADOW KICK': 'cage_shadow_kick'}, ('SHORIN RYU', 'NUNCHAKU'), pname='CAGE')
+fighter('darrius', 'DARRIUS', 24, 0x8002A, 'fighter_darrius', 'c_darrius', {'TRICKY BLAST': 'cassius_projectile', 'TWISTY KICK': 'cassius_spin', 'CHEST CRUNCHER': 'cassius_dodge_propel', 'TARGET PRACTICE': 'cassius_low_lunge'}, ('GOJU RYU', 'GAUNTLETS'), pname='DARRIUS')
+fighter('dairou', 'DAIROU', 25, 0x80029, 'fighter_dairu', 'c_dairu', {'TOMBSTONE DROP': 'dairou_thump', 'STEALTHY SHADOWS': 'dairou_switch_a_roo', 'IRON LEG': 'dairou_leg_projectile'}, ('MI ZONG', 'AUTUMN DAO'), pname='DAIROU')
+fighter('ermac', 'ERMAC', 26, 0x8002C, 'fighter_ermac', 'c_ermac', {'MYSTIC FLOAT': 'ermac_hover', 'TELEKINETIC THROW': 'ermac_capture_and_throw', 'HADO-ENERGY': 'ermac_projectile', 'TELE-KINETIC SLAM': 'ermac_opponent_slam'}, ('CHOY LEE FUT', 'AXE'), pname='ERMAC')
+fighter('drahmin', 'DRAHMIN', 27, 0x8002B, 'fighter_drahm', 'c_drahmin', {'BALL -O- FLIES': 'drahmin_shoot_flies', 'PROPELLER CLOCK': 'drahmin_propeller', 'RISING UPPERCUT': 'drahmin_uppercut', 'GROUND SMASH': 'drahmin_ground_pound'}, ('HUNG GAR', 'IRON CLUB'), pname='DRAHMIN')
+fighter('frost', 'FROST', 28, 0x8002D, 'fighter_frost', 'c_frost', {'GROUND FREEZE': 'frost_ground_zap', 'FROSTY SLIDE': 'frost_super_slide', 'TELEPORTING UPPERCUT': 'frost_teleport', 'ICE PUDDLE': 'frost_ice_puddle'}, ('TONG BEI', 'DAGGERS'), pname='FROST')
+fighter('goro', 'GORO', 30, 0x8002F, 'fighter_goro', 'c_goro', {'ULTIMATE FORCE': 'goro_projectile', 'SPINNING SLAPS': 'goro_spin', 'TREMOR POUND': 'goro_groundpound', 'LEAPING STOMP': 'goro_jump'}, ('SHOKAN', 'GAUNTLETS'), pname='GORO')
+fighter('havik', 'HAVIK', 31, 0x80030, 'fighter_havik', 'c_havik', {'TORSO SPIN': 'skab_twister_punches', 'DIVING CORPSE': 'skab_face_skrape', 'CRACKLING LEGS PROJECTILE': 'skab_projectile', 'HEAD SNAP': 'skab_neck_sprain', 'CORPSE TAUNT': 'skab_back_krack'}, ('TANG SOO DO', 'MORNING STAR'), pname='HAVIK')
+fighter('hotaru', 'HOTARU', 32, 0x80031, 'fighter_hotaru', 'c_hutaro', {'GRASSHOPPER': 'hotaru_kickaru', 'LAVA BURST': 'hotaru_projectile', 'FURY PUNCH AND ESCAPE': 'hotaru_propel', 'QUICK TRICKS': 'hotaru_teleport'}, ('PI GUA', 'NAGINATA'), pname='HOTARU')
+fighter('hsuhao', 'HSU HAO', 33, 0x80032, 'fighter_hsu', 'c_hsu_hao', {'THUNDER KLAP': 'hsuhao_klap', 'BOOT KAMP': 'hsuhao_stomp', 'CHARGE UP': 'hsuhao_supercharge', 'BOUNCHING DEATH': 'hsuhao_projectile', 'KRYSTAL LAZER': 'hsuhao_chestbeam'}, ('SUMO', 'SUN MOON'), pname='HSUHAO')
+fighter('jade', 'JADE', 34, 0x80033, 'fighter_jade', 'c_jade', {'VANISHING WINDS': 'jade_vertical_spin_teleport', 'BLAZING NITRO KICK': 'shadow_kick', 'RAZOR-RANG': 'jade_projectile_front', 'DODGING SHADOWS': 'jade_ignore_projectiles'}, ('FAN ZI', 'STAFF'), pname='JADE')
+fighter('jax', 'JAX', 36, 0x80035, 'fighter_jax', 'c_jax', {'PISTION PUNCHES': 'jax_piston_punch', 'GROUND POUND': 'jax_ground_pound', 'MACHINE GUN': 'jax_fire_gun'}, ('MUAY THAI', 'TONFA'), pname='JAX')
+fighter('kabal', 'KABAL', 37, 0x80037, 'fighter_kabal', 'c_kabal', {'RAGING FLASH': 'kabal_dash', 'PLASMA BLAST': 'kabal_laser', "NOMAD'S TOUCH": 'kabal_collide'}, ('SUN BIN', 'HOOKSWORDS'), pname='KABAL')
+fighter('kano', 'KANO', 39, 0x80039, 'fighter_kano', 'c_kano', {'INNER RAGE': 'kano_supercharge', 'FIST OF POWER': 'kano_stepback', 'CANNON BALL': 'kano_ball', 'EYE LASER': 'kano_eye_laser'}, ('XING YI', 'KNIVES'), pname='KANO')
+fighter('kenshi', 'KENSHI', 40, 0x8003A, 'fighter_kenshi', 'c_kenshi', {'TELEKINETIC SLAM': 'kenshi_opponent_slam', 'TELEKINETIC TOSS': 'kenshi_esp_throw', 'TELEKINETIC PUSH': 'kenshi_esp_push', 'TELE-FLURRY': 'tele_kombo', 'MIND WARP': 'kenshi_teleport'}, ('TAI CHI', 'KATANA'), pname='KENSHI')
+fighter('kira', 'KIRA', 42, 0x8003C, 'fighter_kira', 'c_kira', {'BLACK DRAGON BALL': 'kira_ball', 'KISS OF DEATH': 'kira_kiss', 'NIGHTSHADE': 'kira_projectile'}, ('YUAN YANG', 'DRAGON TEETH'), pname='KIRA')
+fighter('kitana', 'KITANA', 43, 0x8003D, 'fighter_kit', 'c_kitana', {'PRETTY KICK': 'pretty_kitana_kick', 'FAN LIFT': 'kitana_fan_lift', 'GROUND FAN': 'kitana_projectile', 'PIXIE DUST TELEPORT': 'kitana_vertical_spin_teleport', 'SQUARE WAVE PUNCH': 'kitana_square_wave'}, ('BA GUA', 'STEEL FANS'), pname='KITANA')
+fighter('kobra', 'KOBRA', 44, 0x8003E, 'fighter_kobra', 'c_kobra', {'WINDMILL KICK': 'kobra_flaming_axe_kick', 'BURNING FIST': 'kobra_flaming_fist', 'TELE-PUNCH': 'kobra_psych_teleport', 'CHI-BLAST': 'kobra_projectile', 'CROUCHING CHI-BLAST': 'kobra_zap'}, ('KICKBOXING', 'MACHETE'), pname='KOBRA', air2={"TELE-PUNCH": "kobra_psych_teleport_air"})
+fighter('kunglao', 'KUNG LAO', 45, 0x8003F, 'fighter_kl', 'c_kunglao', {'WHIRLWIND KICKS': 'air_rotate_kick', 'HAT THROW': 'kunglao_throw_hat', 'WIND TELEPORT': 'kunglao_teleport', 'AIR DIVE KICK': 'angle_kick'}, ('SHAOLIN FIST', 'BROADSWORD'), pname='KUNGLAO', air=("AIR DIVE KICK",))
+fighter('limei', 'LI MEI', 46, 0x80040, 'fighter_limei', 'c_limai', {'NOVA BLAST': 'limei_zap', 'CARNIVAL SPIN': 'limei_360_kick', 'FLYING FLURRY': 'air_piston_punches', 'FLIPPING HEEL KICK': 'flip_scissor_kick'}, ('LUI HE BA FA', 'SWORD'), pname='LIMEI')
+fighter('liukang', 'LIU KANG', 47, 0x80041, 'fighter_lk', 'c_liukang', {'HIGH DRAGON FIRE': 'liukang_high_projectile', 'LOW DRAGON FIRE': 'liukang_low_projectile', 'FLYING KICK': 'liu_kang_kick', 'FLYING BICYCLE KICK': 'liukang_bike_kicks'}, ('JUN FAN', 'NUNCHAKU'), pname='LIUKANG')
+fighter('mavado', 'MAVADO', 48, 0x80042, 'fighter_mav', 'c_mavado', {'GRAPPLE HOOK STRIKE': 'mavado_rope_kick', 'CHANGE SIDES HOOK': 'mavado_rubberband_throw', 'ANGER MANAGEMENT': 'mavado_supercharge', 'LOW GRAPPLE SLIDE': 'mavado_ropestretch', 'ESCAPE GRAPPLE': 'mavado_escape_back'}, ('LONG FIST', 'HOOKSWORDS'), pname='MAVADO')
+fighter('mileena', 'MILEENA', 50, 0x80044, 'fighter_mlna', 'c_mileena', {'ROLLING THUNDER': 'mileena_roll', 'SOARING SAI': 'mileena_projectile', 'KICK FROM ABOVE': 'mileena_sky'}, ('MIAN CHUAN', 'SAI'), pname='MILEENA', air2={"KICK FROM ABOVE": "mileena_sky_air"})
+fighter('nightwolf', 'NIGHTWOLF', 54, 0x80048, 'fighter_nwolf', 'c_nightwolf', {'SPIRIT ARROW': 'nightwolf_projectile', 'RHINO CHARGE': 'nightwolf_charge', 'LIGHTNING FROM ABOVE': 'nightwolf_summon_lightning', 'REFLECTOR': 'nightwolf_projectile_reflect'}, ('VALE TUDO', 'TOMAHAWKS'), pname='NIGHTWOLF')
+fighter('nitara', 'NITARA', 55, 0x80049, 'fighter_nit', 'c_nitara', {'UNICORN KICK': 'nitara_super_leg_slam', 'BLOOD SPIT': 'nitara_spit', 'JUMPING BLOOD SPIT': 'nitara_high_spit', 'AIR BLOOD SPIT ': 'nitara_high_spit_air', 'QUICK ESCAPE': 'nitara_escape'}, ('LEOPARD', 'KAMA'), pname='NITARA', air=("AIR BLOOD SPIT ",))
+fighter('quanchi', 'QUAN CHI', 58, 0x8004F, 'fighter_qc', 'c_quanchi', {'MAGNET FORCE': 'quanchi_weapon_steal', 'SKULL TOSS': 'quanchi_zap', 'BODY STOMP': 'quanchi_teleport', 'HEEL SLIDE': 'floor_kick'}, ('ESCRIMA', 'BROADSWORDS'), pname='QUANCHI')
+fighter('raiden', 'RAIDEN', 59, 0x80050, 'fighter_raiden', 'c_raiden', {'STATIC TELEPORT': 'raiden_teleport', 'LIGHTNING BOLT': 'raiden_zap', 'SHOCKING TOUCH': 'raiden_reach_shocker', 'FLYING THUNDER GOD': 'raiden_superman'}, ('NAN CHUAN', 'STAFF'), pname='RAIDEN')
+fighter('scorpion', 'SCORPION', 65, 0x80055, 'fighter_scorp', 'c_scorpion', {'BLOODY SPEAR': 'scorpion_throw_spear', 'HELLFIRE': 'scorpion_summon_flames', 'BACKFLIP KICK': 'backflip_swan_kick', 'HELLFIRE PUNCH': 'scorpion_teleport_2'}, ('HAPKIDO', 'MUGAI RYU'), pname='SCORPION', air2={"HELLFIRE PUNCH": "scorpion_teleport_2_air"}, spear="BLOODY SPEAR")
+fighter('shaokahn', 'SHAO KAHN', 66, 0x80058, 'fighter_kahn', 'c_shao_kahn', {'EXPLOSIVE BLAST': 'shaokahn_laser', 'CHARGING SPIKES': 'shaokahn_shoulder_charge', "EMPEROR'S SHIELD": 'shaokahn_forcefield', 'MYSTIC CHOKE': 'shaokahn_spell', 'RIDICULE': 'shaokahn_taunt'}, ('TAI TZU', 'WRATH HAMMER'), pname='SHAOKAHN', head="SHAO_KAHN")
+fighter('shangtsung', 'SHANG TSUNG', 67, 0x80057, 'fighter_st', 'c_shangtsung', {'CLOSE FIRE RING': 'shang_shoot_projectile_close', 'OUTTER FIRE RING': 'shang_shoot_projectile_far', 'SOUL STEAL': 'shang_steal_soul', 'FORWARD FIREBALL': 'shang_forward_fireball', 'MYSTERIOUS MAGIC': 'shang_teleport'}, ('SNAKE', 'STRAIGHT SWORD'), pname='SHANGTSUNG')
+fighter('shujinko', 'SHUJINKO', 70, 0x8005B, 'fighter_shuj', 'c_shujinko', {'THROW SPEAR': 'shujinko_throw_spear', 'ICY BREEZE': 'shujinko_projectile', 'FLAMING FIST': 'shujinko_flaming_fist', 'FLYING JINKO': 'shujinko_superman', 'FLIP SCISSOR KICK': 'shujinko_flip_scissor_kick', 'SLIDE': 'shujinko_slide', 'OPPONENT SLAM': 'shujinko_opponent_slam', 'BIKE KICKS': 'shujinko_bike_kicks'}, ('MANTIS', 'KATANA'), pname='SHUJINKO', spear="THROW SPEAR")
+fighter('sindel', 'SINDEL', 71, 0x8005C, 'fighter_sindel', 'c_sindel', {'BANSHEE SCREAM': 'sindel_scream', 'STAR SCREAMER': 'sindel_projectile', 'SLIDING FOOT GRAB': 'sindel_slide'}, ('ZHA CHUAN', 'KWAN DO'), pname='SINDEL')
+fighter('sonya', 'SONYA', 73, 0x8005F, 'fighter_sonya', 'c_sonya', {'KISS OF DEATH': 'sonya_kiss', 'ARMED FORCES': 'sonya_projectile', 'FACE PLANTER': 'sonya_square_wave', 'FLYING BOOTS': 'sonya_liu_kang_kick'}, ('TAE KWON DO', 'KALI STICKS'), pname='SONYA')
+fighter('subzero', 'SUB-ZERO', 75, 0x80061, 'fighter_sz', 'c_subzero', {'ICE CLONE': 'subzero_decoy', 'FREEZE BALL': 'subzero_projectile', 'COLD SHOULDER': 'subzero_propell', 'ICY PILLAR': 'subzero_upblast'}, ('SHOTOKAN', 'KORI BLADE'), pname='SUBZERO', air2={"ICE CLONE": "subzero_air_decoy"})
+fighter('tanya', 'TANYA', 76, 0x80062, 'fighter_tanya', 'c_tanya', {'HUMAN CANNON DRILL': 'tanya_drill', 'AIR FIRE BLAST': 'tanya_high_projectile', 'SURGING BLAST': 'tanya_projectile', 'SPLIT FLIP KICK': 'super_leg_slam', 'FIND ME': 'tanya_inviso'}, ('YUE CHUAN', 'TONFA'), pname='TANYA', air2={"AIR FIRE BLAST": "tanya_high_projectile_air"})
+
+# rows of the host's bigger reaction table; from no 22 on above the arena rows 0xBE0.. (table 0x1800 rows)
+RX_BASE = lambda f: 0x200 + 0x40 * f["no"] if f["no"] < 22 else 0xC00 + 0x40 * (f["no"] - 22)
+# +0 voices, +0x60 effect bank, +0x100 single sounds; 0x3000-0x5BFF is full after no 21, then 0x8000.. (recomp takes ids
+# up to 0xFFFF since Dec 31)
+SND_BASE = lambda f: 0x3000 + 0x200 * f["no"] if f["no"] < 22 else 0x8000 + 0x200 * (f["no"] - 22)
 CLIP_BASE = 32                                       # announcer clips da_names/<n>
 GLYPH = {"/": "forward", ":": "back", "{": "down", "(": "up"}
 BTN = "XYAB"
@@ -178,6 +223,9 @@ class Mkd:
         self.main = mko_write.Module(self.kitana[3][1])
         sh = sec("mkda_drahmin", 2)
         self.trail = next(b for t, n, b in add_special.sec_items(sh) if n == "WEAPON_TR")
+        # two-ended weapons (nunchaku, staffs: Cage, Jade, Liu Kang, Raiden) have a 28-node trail; the 15-node one
+        # made the style's trail bones point past its skeleton (crash 0x1BFE20 at fight load)
+        self.trail28 = next(b for t, n, b in add_special.sec_items(sec("liukang", 3)) if n == "WEAPON_TR")
 
 
 # native reactions: Armageddon row -> Deception row (by their place in the two tables)
@@ -417,6 +465,19 @@ def main_module(f, A, D, a, env, log):
     for i, v in zip((8, 9, 17, 18), start):
         patch(i, v)
     patch(79, throw)
+    if f.get("spear"):          # spear fighters: add_spear.py gives him young Shujinko's spear (descs, anims, throw);
+        nat = 0                 # Armageddon's own n789 (hang the spear on the hip) would make a second one: no-op 5
+        for i in (8, 9, 17, 18):
+            fno = struct.unpack_from("<I", m.data, 4 * m.procs[pd - 1][2] + 4 * i)[0]
+            if not fno:
+                continue
+            w = struct.unpack_from("<%dI" % (len(m.code) // 4), m.code)
+            p = m.funcs[fno - 1][1]
+            while p < len(w) and w[p]:
+                if w[p] == 789:
+                    struct.pack_into("<I", m.code, 4 * p, 5); nat += 1
+                p += 2 + (w[p + 1] & 0xFFFF)
+        log("  spear: %d startup n789 calls -> native 5 (add_spear.py adds the spear)" % nat)
     return m, fn, ml
 
 
@@ -447,7 +508,9 @@ def style_module(f, A, D, a, other, letter, label_w, tga, env, log):
     """one fighting style -> Deception module <x>_a.mko / <x>_b.mko"""
     nm = names_of(f["key"])
     base = nm("_" + letter)
-    data = next(p["name"] for p in a["procs"] if p["name"].endswith("_data") and p["count"] and "cloth" not in p["name"])
+    cand = [p["name"] for p in a["procs"] if p["name"].endswith("_data") and p["count"] and "cloth" not in p["name"]]
+    # the style data has the typedesc 0, 133, 133, 4 (Sub-Zero's Kori Blade also has koriblade_impale_data)
+    data = next((n for n in cand if rows7(a, n)[0][:4] == [0, 133, 133, 4]), cand[0])
     ty7, r7, refs = rows7(a, data)
     w7 = r7[0]
     weapon = bool(w7[1] or w7[2])
@@ -590,16 +653,30 @@ def set_movelist(m, idx, moves):
 
 
 # ------------------------------------------------------------------ art
-def trails(sec, tmpl, log):
+TEXNAME = rb"\x02\x00\x00\x00(.)\x00\x00\x00\xff\xff..([ -~]{3,40})\0"
+
+
+def trail_nodes(b):
+    """frame count of a model item's FrameList"""
+    i = b.find(struct.pack("<I", 0x0E))
+    while i >= 0:
+        if struct.unpack_from("<I", b, i + 12)[0] == 1:
+            return struct.unpack_from("<I", b, i + 24)[0]
+        i = b.find(struct.pack("<I", 0x0E), i + 4)
+    return 0
+
+
+def trails(sec, tmpl, log, tmpl28=None):
     """Armageddon's weapon trails have no MK material data, and drawing them crashed (0x1EEA89): Deception's
     generic trail mesh with their texture name instead"""
     rep = {}
     for i, (t, n, b) in enumerate(add_special.sec_items(sec)):
         if t != 4 or not n.endswith("_TR"):
             continue
-        q = re.search(rb"\x02\x00\x00\x00(.)\x00\x00\x00\xff\xff..([ -~]{3,40})\0", b, re.S)
-        out = bytearray(tmpl)
-        o = out.find(b"broadsword_trail")
+        q = re.search(TEXNAME, b, re.S)
+        t2 = tmpl if trail_nodes(b) != 28 else tmpl28
+        out = bytearray(t2)
+        o = out.find(re.search(TEXNAME, t2, re.S).group(2))
         size = struct.unpack_from("<I", out, o - 8)[0]
         name = q.group(2) if q else b""
         if not name or len(name) >= size:
@@ -635,8 +712,9 @@ def split(X):
             first = a["procs"][0]["name"]
             if find(a, "_player_data"):
                 R["main"] = a
-            elif first in ("bleedfall_texture", "blade_flash_emitter"):
-                pass
+            elif first == "bleedfall_texture" or (first == "blade_flash_emitter" and len(x) == 13312):
+                pass                # the shared blood / fight effects (Baraka's own effects also start with
+                                    # blade_flash_emitter, so the shared one is told by its size)
             elif any(p["name"].endswith("_data") and p["name"][:-5] + "_data" == p["name"] and rows7(a, p["name"])[0][:4] == [0, 133, 133, 4]
                      for p in a["procs"] if p["count"]):
                 R["mods"].append(a)
@@ -650,8 +728,8 @@ def split(X):
                 R.setdefault("style_anims", []).append(it)
             elif any(n == "COSTUME" for tt, n, b in it):
                 R["body"].append(x)
-            elif any(n == "BLOODPATH" for tt, n, b in it):
-                R["sh"] = x
+            elif any(n in ("BLOODPATH", "WEAPON_TR") for tt, n, b in it):
+                R["sh"] = x         # Sub-Zero / Tanya keep BLOODPATH in the body section
     return R
 
 
@@ -702,7 +780,15 @@ def build(mka, art, mod, key, log=print):
         b, b_alt = b_alt, b
     add(nm(".sec"), 1, b[0])
     add(nm("_ap.sec"), 1, b[-1])
-    add(nm("_sh.sec"), 1, trails(mkx.envmap(mkx.section(R["sh"])), D.trail, log))
+    sh = mkx.envmap(mkx.section(R["sh"]))
+    if not any(n == "BLOODPATH" for t, n, x in add_special.sec_items(sh)):
+        # Sub-Zero / Tanya keep BLOODPATH (+ ALT_) in the body section; the game looks it up in sh_ (crash 0x4BCB3)
+        bp = [(t, n, x) for t, n, x in add_special.sec_items(mkx.section(R["body"][0])) if n in ("BLOODPATH", "ALT_BLOODPATH")]
+        if bp and not any(n == "BLOODPATH" for t, n, x in bp):
+            bp.append((bp[0][0], "BLOODPATH", bp[0][2]))     # Sub-Zero has only an ALT_BLOODPATH
+        sh = add_special.sec_append(sh, bp)
+        log("  %s copied into the weapon section" % ", ".join(n for t, n, x in bp))
+    add(nm("_sh.sec"), 1, trails(sh, D.trail, log, D.trail28))
     at_main = len(secs)
     add(nm(".mko"), 3, None)
     add("blood_fx.mko", 3, K[4][1])
@@ -767,6 +853,17 @@ def build(mka, art, mod, key, log=print):
         open(os.path.join(out, "mka_%s_alt.ssf" % key), "wb").write(kh.top_ssf([[k_of(n), c] for (t, c), n in zip(s2, n2)]))
         alt_lines = "alt_file = art/mka_%s_alt.ssf\nalt_pack = %s\n" % (key, ", ".join(n2))
     roster(f, A, mod, names, alt_lines, m, fn, specials, env, log)
+    if f.get("spear"):          # "GET OVER HERE": the engine picks spear descs / anims by fighter id (add_spear.py)
+        sys.path.insert(0, os.path.join(HERE, "..", "editor"))
+        import add_spear
+        inp = next(i for c, n, i in specials if n == f["spear"])
+        q = re.fullmatch(r"((?:[/:{(],?)+)\+([XYAB])", inp)
+        ro = os.path.join(mod, "roster.ini")
+        keep = "".join(l for l in open(ro).read().splitlines(True) if not l.rstrip().endswith("; " + f["spear"]))
+        open(ro, "w").write(keep)
+        add_spear.install(os.path.dirname(os.path.dirname(os.path.abspath(mod))), os.path.basename(os.path.abspath(mod)),
+                          q.group(2).lower(), ",".join(GLYPH[g] for g in q.group(1) if g in GLYPH), log=log,
+                          mdir=os.path.abspath(mod), art=os.path.abspath(art))
 
 
 def k_of(n):
@@ -815,7 +912,7 @@ def timer_id(m, k):
 def roster(f, A, mod, names, alt_lines, m, fn, specials, env, log):
     import mkda_audio
     key, base = f["key"], SND_BASE(f)
-    clip = CLIP_BASE + f["no"]
+    clip = CLIP_BASE + f["no"] if f["no"] < 32 else 200 + f["no"] - 32   # 64-199 = editor fighters' calls
     t = """; %s (MK: Armageddon, Xbox), converted by tools/mka/mka_fighter.py from the user's own disc
 [fighter]
 name = %s
@@ -829,7 +926,7 @@ voice = %d
 win = %d
 voice_base = 0x%X
 pack = %s
-%s""" % (f["name"], f["name"], key, key, f["name"], f["name"], ", ".join((list(f["styles"]) * 3)[:3] if len(f["styles"]) < 2
+%s""" % (f["name"], f["name"], key, key, f.get("pname", f["name"]), f.get("pname", f["name"]), ", ".join((list(f["styles"]) * 3)[:3] if len(f["styles"]) < 2
                                                                          else f["styles"]), clip, clip, base, ", ".join(names), alt_lines)
     for cat, name, inp in specials:
         if name not in fn:
@@ -886,7 +983,7 @@ version = 0.1
 description = %s from MK: Armageddon with both costumes, own fighting styles, special moves, throw and voice.
 """ % (f["name"].title(), f["name"].title()))
     import mka_select
-    mka_select.pictures_x(os.path.join(A.root, "art", "pselart.ssf"), os.path.join(mod, "import"), f.get("head", f["name"]), f["pic"])
+    mka_select.pictures_x(os.path.join(A.root, "art", "pselart.ssf"), os.path.join(mod, "import"), f.get("head", f.get("pname", f["name"])), f["pic"])
 
 
 def win_call(root, art, call, out):

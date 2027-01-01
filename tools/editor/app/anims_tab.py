@@ -239,7 +239,7 @@ class AnimsTab(QtWidgets.QWidget):
         ul.addWidget(QtWidgets.QLabel("<b>A fatality</b> (one- or two-person clip)"))
         fl = QtWidgets.QFormLayout()
         self.slot = QtWidgets.QComboBox()
-        self.slot.addItems(["Fatality 1", "Fatality 2"])
+        self._fill_slots(False)
         self.inputs = QtWidgets.QLineEdit("down, forward, forward, down")
         self.button = QtWidgets.QComboBox()
         self.button.addItems(["x", "y", "a", "b"])
@@ -384,9 +384,29 @@ class AnimsTab(QtWidgets.QWidget):
         self._buttons()
 
     # ------------------------------------------------------------------------------------------------ fighter
+    def _fill_slots(self, sidekick):
+        """fatality slots: 1 / 2, and 4 / 5 = the second character's on sidekick fighters (sidekick.py)"""
+        self.slot.clear()
+        for n in (1, 2) + ((4, 5) if sidekick else ()):
+            self.slot.addItem(("Second character: fatality %d" % (n - 3)) if n > 3 else
+                              ("First character: fatality %d" % n) if sidekick else "Fatality %d" % n, n)
+
+    def _slot_index(self, n):
+        i = self.slot.findData(n)
+        return i if i >= 0 else 0
+
     def load(self, game, fighter):
         self.game, self.f = game, fighter
         self.own = bool(game and is_editor_mod(game, fighter))
+        sk = False
+        if self.own:
+            try:
+                import fighter_mod
+                sk = fighter_mod.EditMod(game, fighter.mod).is_sidekick()
+            except Exception:
+                sk = False
+        if sk != (self.slot.count() > 2):
+            self._fill_slots(sk)
         if game:
             self._cam_fill_stock()
         self.preview = None
@@ -548,7 +568,7 @@ class AnimsTab(QtWidgets.QWidget):
             e = getattr(self, "have_fat", {}).get(self.have_items[row][1], {})
             import custom_fatality as CF
             self._set_view_fps(CF.find_source(self.game, self.f.mod, e.get("anim"), e.get("anim_kept")))
-            self.slot.setCurrentIndex(max(0, self.have_items[row][1] - 1))
+            self.slot.setCurrentIndex(self._slot_index(self.have_items[row][1]))
             if e.get("input"):
                 self.inputs.setText(", ".join(e["input"].split(",")))
             if e.get("button"):
@@ -1120,7 +1140,7 @@ class AnimsTab(QtWidgets.QWidget):
             QtWidgets.QMessageBox.warning(self, "Input", "Use forward, back, up and down only, separated by commas.")
             return
         src, clip, skin, opp = self._clip_args()
-        slot = self.slot.currentIndex() + 1
+        slot = self.slot.currentData() or 1
         gore = self._fx_spec()
         if gore and "floor:" in gore and not opp:
             QtWidgets.QMessageBox.warning(self, "Effects",

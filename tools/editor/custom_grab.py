@@ -142,7 +142,7 @@ def apply(a, ent):
     tmpl_sec = CF.spinerip_template(art)
     tmpl_rec = [b for t, n, b in add_special.sec_items(tmpl_sec) if b[:3] == b"MKA"][1]
     perf, nf = CF.retarget_clip(skel, main_ssf, tmpl_rec)
-    vrec, nv = CF.retarget_clip(vskel, main_ssf, tmpl_rec)
+    vrec, nv = CF.retarget_clip(vskel, main_ssf, tmpl_rec, opponent=True)
     vrec = RH.hold_to(vrec, nv + 30)
     hits = impacts(vskel)
     print("  performer %d frames, victim %d frames; the victim hits the floor at %s" % (nf, nv, hits or "-"))
@@ -267,7 +267,7 @@ def main():
     ap.add_argument("--skin", default="0")
     ap.add_argument("--paired")
     ap.add_argument("--clip", default="0")
-    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo", "hctp"))
+    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo"))
     ap.add_argument("--distance", type=float)
     ap.add_argument("--getup", default="back", choices=sorted(GETUP))
     ap.add_argument("--damage", type=float, default=0.15)

@@ -83,21 +83,10 @@ int mods_vanilla(void)
     return v && *v && strcmp(v, "0") != 0;
 }
 
-int mods_scan(const char *base_dir)
+static void scan_dir(const char *rdir, const char *group, bool groups)
 {
-    g_nmods = 0;
-    char base[512];
-    if (base_dir && base_dir[0]) copy_lim(base, sizeof(base), base_dir);
-    else if (!getcwd(base, sizeof(base))) copy_lim(base, sizeof(base), ".");
-    snprintf(g_mods_root, sizeof(g_mods_root), "%s/mods", base);
-
-    /* mods/<id>, then KFighters/<id> (fighters made in the game's Kreate-A-Fighter; a mods/ folder of the same id wins) */
-    for (int root = 0; root < 2; root++) {
-    char rdir[560];
-    if (root) snprintf(rdir, sizeof(rdir), "%s/KFighters", base);
-    else copy_lim(rdir, sizeof(rdir), g_mods_root);
     DIR *d = opendir(rdir);
-    if (!d) continue;
+    if (!d) return;
     struct dirent *e;
     while ((e = readdir(d)) != NULL && g_nmods < MODS_MAX) {
         if (e->d_name[0] == '.') continue;
@@ -110,14 +99,35 @@ int mods_scan(const char *base_dir)
         if (!is_dir(m.dir)) continue;
         char ini[820];
         snprintf(ini, sizeof(ini), "%s/mod.ini", m.dir);
-        if (access(ini, R_OK) != 0) continue;
+        if (access(ini, R_OK) != 0) {
+            if (groups && strcasecmp(e->d_name, "movies") != 0) scan_dir(m.dir, e->d_name, false);
+            continue;
+        }
         copy_lim(m.id, sizeof(m.id), e->d_name);
+        copy_lim(m.group, sizeof(m.group), group);
         copy_lim(m.name, sizeof(m.name), e->d_name);
         parse_mod_ini(&m, ini);
         m.enabled = m.wanted = true;
         g_mods[g_nmods++] = m;
     }
     closedir(d);
+}
+
+int mods_scan(const char *base_dir)
+{
+    g_nmods = 0;
+    char base[512];
+    if (base_dir && base_dir[0]) copy_lim(base, sizeof(base), base_dir);
+    else if (!getcwd(base, sizeof(base))) copy_lim(base, sizeof(base), ".");
+    snprintf(g_mods_root, sizeof(g_mods_root), "%s/mods", base);
+
+    /* mods/<id>, then KFighters/<id> (fighters made in the game's Kreate-A-Fighter; a mods/ folder of the same id wins).
+       A folder without mod.ini is a group (mods/Armageddon/<id>): its mods are scanned one level down. */
+    for (int root = 0; root < 2; root++) {
+    char rdir[560];
+    if (root) snprintf(rdir, sizeof(rdir), "%s/KFighters", base);
+    else copy_lim(rdir, sizeof(rdir), g_mods_root);
+    scan_dir(rdir, "", root == 0);
     }
     qsort(g_mods, (size_t)g_nmods, sizeof(ModInfo), cmp_id);
 

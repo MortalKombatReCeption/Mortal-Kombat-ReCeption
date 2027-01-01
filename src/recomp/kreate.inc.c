@@ -944,6 +944,7 @@ static int kb_register(const char *mod_dir)
     if (g_rs_vbase[id]) patch_jmp(0x001B6EB0u, (void *)rs_plyr_snd_req);
     apply_specials();
     apply_harakiri();
+    apply_sidekicks();
     mod_refresh_packs();
     if (had) { u32 n = ps_make_list(); g_ps_npages = 1u + (n + g_ps_per_page - 1u) / g_ps_per_page; if (g_ps_npages > PS_MAX_PAGES) g_ps_npages = PS_MAX_PAGES; }
     else apply_select_page2();

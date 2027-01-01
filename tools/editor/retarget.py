@@ -88,6 +88,18 @@ class MkdSkel:
                 self.L0.append((PR.T @ R, PR.T @ (P - PP)))
         self.idx = {(f.hid & 0xFFFF): i for i, f in enumerate(self.fr) if f.hid is not None}
 
+    def sole_gap(self):
+        """this model's own height of its lowest mapped joint (a toe) above the lowest point of its mesh (the sole)
+        in the bind pose, in m. Measured per model: a toe joint sits 7 cm over the sole on Scorpion, 12 cm on an
+        imported test model (user report Jan 1: imported fatalities put the toe joint on the floor and sank the body)"""
+        try:
+            ys = [p[1] for p in self.body.geo.pos]
+            js = [self.W0[self.idx[h]][1][1] for h in MAP.values() if h in self.idx]
+            gap = min(js) - min(ys)
+        except Exception:
+            return 0.0
+        return gap if 0.0 < gap < 0.3 else 0.0
+
 
 def fit(src, mkd):
     """similarity source bind -> fighter bind over the mapped joints: (C, s, t)"""
@@ -135,7 +147,62 @@ GRIP = {
 }
 
 
-def retarget(src, mkd, poses, ft, n_out=None, reverse=False, loop=False, speed=1.0, warp=None, travel=False, log=print):
+CONTACT = 0.12      # m: a source frame whose lowest joint is this close to the floor stands / lies on it
+
+
+def ground_fix(src_low, game_low):
+    """root height corrections for ground=True: on contact frames (source's lowest joint within CONTACT of the
+    floor) the game skeleton's lowest joint is put where the source's is; frames in the air take a correction
+    interpolated between the nearest contact frames, so lifts and carries keep their shape"""
+    n = len(src_low)
+    con = [k for k in range(n) if src_low[k] < CONTACT]
+    if not con:
+        k = min(range(n), key=lambda k: src_low[k])
+        return [src_low[k] - game_low[k]] * n
+    d = [0.0] * n
+    for a, b in zip(con, con[1:] + [None]):
+        da = src_low[a] - game_low[a]
+        d[a] = da
+        if b is None:
+            for k in range(a + 1, n):
+                d[k] = da
+        else:
+            db = src_low[b] - game_low[b]
+            for k in range(a + 1, b):
+                d[k] = da + (db - da) * (k - a) / float(b - a)
+    for k in range(con[0]):
+        d[k] = d[con[0]]
+    return d
+
+
+def skel_low(sk, rots, n, root):
+    """per frame: height of sk's lowest mapped joint with the clip's local turns (bones 0..25) and root heights"""
+    hids = set(h for h in MAP.values() if h in sk.idx)
+    pel = sk.idx.get(0x1000)
+    out = []
+    for k in range(n):
+        W = []
+        for i, f in enumerate(sk.fr):
+            LR, LP = sk.L0[i]
+            h = f.hid & 0xFFFF if f.hid is not None else None
+            R = qmat(np.array(rots[h - 0x1000][k])) if h is not None and 0x1000 <= h < 0x101A and (h - 0x1000) in rots else None
+            if f.parent < 0:
+                W.append((R if R is not None else LR, LP))
+            else:
+                PR, PP = W[f.parent]
+                W.append((PR @ (R if R is not None else LR), PR @ LP + PP))
+        out.append(min(W[sk.idx[h]][1][1] for h in hids) - W[pel][1][1] + root[k][1])
+    return out
+
+
+def retarget(src, mkd, poses, ft, n_out=None, reverse=False, loop=False, speed=1.0, warp=None, travel=False,
+             ground=False, ground_skel=None, log=print):
+    """ground = True: the root height follows the game skeleton's own legs (ground_fix). MK grounds a body at the
+    start of an animation and then only applies the CHANGES of the root height, so a root track made for the
+    source's legs left a game body with longer legs floating by the difference all through the clip (custom
+    fatality victims ~0.17 m: user report Dec 31). ground_skel = another MkdSkel whose legs set the height
+    instead (the opponent half of a 2-person clip plays on the opponent, mostly a stock fighter; MK skeletons share
+    their bind rotations, so the same local turns pose it)."""
     """warp = (source strike frame, game frame of the strike): the source clip is time-warped in two pieces so its
     strike lands on that frame and it ends on frame n_out (the old animation's length: MK's attack
     scripts open the hit window at fixed frames)"""
@@ -155,6 +222,8 @@ def retarget(src, mkd, poses, ft, n_out=None, reverse=False, loop=False, speed=1
             tgt[mkd.idx[h]] = names[n]
     cum = foot_travel(src, poses, C, s) if travel else None
     z0 = None
+    pel_i = mkd.idx.get(0x1000)
+    src_low, game_low = [], []
     for k in range(nf + 1):
         u = k / float(nf)
         if reverse:
@@ -208,7 +277,26 @@ def retarget(src, mkd, poses, ft, n_out=None, reverse=False, loop=False, speed=1
             if z0 is None:
                 z0 = z
             P[2] += z - z0
+        if ground and pel_i is not None and tgt:
+            gy = W[pel_i][1][1]
+            game_low.append(min(W[i][1][1] for i in tgt) - gy + P[1])
+            ys = []
+            for g in set(tgt.values()):
+                pj = poses[f0][g][1] * (1 - w) + poses[f1][g][1] * w
+                ys.append((s * (C @ (pj - gb[pg][1])))[1] + s * gb[pg][1][1])
+            src_low.append(min(ys))
         root.append(P)
+    if ground and ground_skel is not None and len(src_low) == len(root):
+        game_low = skel_low(ground_skel, rots, len(root), root)
+    if ground and len(src_low) == len(root):
+        d = ground_fix(src_low, game_low)
+        # the source's floor is its lowest toe JOINT (custom_fatality: the glTF floor is not always y 0), so the
+        # game body's toe joint goes its own toe-to-sole gap above the floor, not onto it
+        gap = (ground_skel if ground_skel is not None else mkd).sole_gap()
+        for k in range(len(root)):
+            root[k] = root[k].copy()
+            root[k][1] += d[k] + gap
+        log("  ground fix: root height %+.3f m at the start, %+.3f .. %+.3f m, toe above the sole %.3f m" % (d[0], min(d), max(d), gap))
     return nf, rots, root
 
 

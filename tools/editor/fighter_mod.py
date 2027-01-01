@@ -65,6 +65,8 @@ def stock_kind(e):
 
 
 MOVE_KINDS = ("special", "air", "fatality", "harakiri")
+# sidekick fighters (two characters in one, docs/TAG_FIGHTERS.md): the second character's own moves
+PARTNER_KINDS = tuple("partner_" + k for k in MOVE_KINDS)
 
 
 def special_line(e):
@@ -377,6 +379,10 @@ class EditMod:
     def moves(self):
         return read_moves(self.main, self.sections, self.module, self.roster.lines)
 
+    def is_sidekick(self):
+        """two characters in one fighter (roster `sidekick =`, made by tools/editor/sidekick.py)"""
+        return any(k == "sidekick" and v.strip() not in ("", "0") for k, v in self.roster.lines)
+
     # ---------------------------------------------------------------- specials / fatalities
     def add_spear(self, button="x", dirs=("back", "forward"), window=None, name="SPEAR", log=print):
         """Scorpion's spear (tools/editor/add_spear.py: young Shujinko's spear from the disc + the roster
@@ -402,9 +408,9 @@ class EditMod:
             old = [e for e in self.moves()["specials"] if e["kind"] in ("special", "air")]
         except Exception:
             old = []
-        keep = [(k, v) for k, v in self.roster.lines if k not in MOVE_KINDS]
+        keep = [(k, v) for k, v in self.roster.lines if k not in MOVE_KINDS + PARTNER_KINDS]
         for e in entries:
-            keep.append((e["kind"], format_special(e, e["kind"])))
+            keep.append((("partner_" if e.get("partner") else "") + e["kind"], format_special(e, e["kind"])))
         self.roster.lines = keep
         self.roster.save()
         self._sync_movelist(old, [e for e in entries if e["kind"] in ("special", "air")], names or {})
@@ -494,7 +500,7 @@ class EditMod:
 
     # ---------------------------------------------------------------- transplants
     def add_move(self, donor, func_name, kind="special", button="x", dirs=(), window=None, slot=1,
-                 name=None, log=print):
+                 name=None, log=print, partner=False):
         """copy donor Fighter's script function func_name (+ helpers, anims, effects, reaction
         functions) into both costumes and give it a button; kind special|fatality (slot 1/2)|harakiri
         (record 3 of the fatality table; started by the loser while dizzy)|throw (becomes the fighter's
@@ -523,10 +529,13 @@ class EditMod:
             props = []
         if props:
             spec.append(("host_props", ", ".join(props)))
+        if partner and kind in ("fatality", "harakiri") and not self.is_sidekick():
+            raise EditorError("this fighter has no second character")
+        rec = 3 if partner and kind in ("fatality", "harakiri") else 0   # records 4-6 = the second character's
         if kind == "fatality":
-            spec.append(("fatality", str(slot)))
+            spec.append(("fatality", str(slot + rec)))
         elif kind == "harakiri":
-            spec.append(("fatality", "3"))
+            spec.append(("fatality", str(3 + rec)))
         done, results = [], []
         try:
             for path, attr in ((self.main, "sections"), (self.alt, "alt_sections")):
@@ -579,17 +588,18 @@ class EditMod:
         lines = self.roster.lines
         for rx in res["reaction"]:
             lines.append(("reaction", rx))
+        key = ("partner_" if partner else "") + kind
         if kind == "fatality":
             e["window"] = window or 50
-            lines[:] = [(k, v) for k, v in lines if not (k == "fatality" and parse_special(v)["func"] == slot)]
+            lines[:] = [(k, v) for k, v in lines if not (k == key and parse_special(v)["func"] == slot)]
             e["func"] = slot
         elif kind == "harakiri":
-            lines[:] = [(k, v) for k, v in lines if k != "harakiri"]
+            lines[:] = [(k, v) for k, v in lines if k != key]
             e["func"] = 3
         else:
             e["func"] = res["func"]
         if kind != "throw":                          # a throw needs no roster line (Black always starts field 79)
-            lines.append((kind, format_special(e, kind)))
+            lines.append((key, format_special(e, kind)))
         self.roster.save()
         reqs = self.requires() + [m for m in donor.requires if m not in self.requires()]
         self.set_requires(reqs)
@@ -1123,9 +1133,11 @@ def read_moves(main, sections, module, roster_lines):
                    "(no attacks)" if n == 0 else s.replace(".mko", "").upper()})
     sp = []
     for i, (k, v) in enumerate(roster_lines):
-        if k not in MOVE_KINDS:
+        if k not in MOVE_KINDS + PARTNER_KINDS:
             continue
         e = parse_special(v)
+        e["partner"] = k.startswith("partner_")
+        k = k[8:] if e["partner"] else k
         e["kind"], e["line"] = k, i
         if k == "harakiri":
             e["func_name"] = "?"

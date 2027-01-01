@@ -9,7 +9,7 @@ l_thumb1 ...). Joints with no Deception counterpart (twist bones, face bones, he
 the nearest named ancestor, so every vertex keeps the model's own skinning. Vertex positions and joint positions are
 the skin's bind pose (inverse bind matrices), metres, as the file has them.
 
-Name tables (the old names mixamo / hctp still work):
+Name tables (the old name mixamo still works):
   humanoid  the common humanoid names (Hips, Spine, Spine1, Spine2, Neck, Head, LeftShoulder, LeftArm, LeftForeArm,
             LeftHand, LeftUpLeg, LeftLeg, LeftFoot, LeftToeBase, LeftHandThumb1 ...; "prefix:" and "_<n>" ignored)
   japanese  romaji joint words (koshi waist, mune chest, kubi neck, atama head, sakotsu clavicle, ninoude upper arm,
@@ -154,17 +154,18 @@ def guess_names(names):
 
 
 NAME_TABLES = {"humanoid": humanoid_name, "japanese": japanese_name, "words": word_name, "none": lambda n: None}
-OLD_NAMES = {"mixamo": "humanoid", "hctp": "japanese"}     # what the tables were called before (saved settings)
-NAMES_CHOICES = ("auto", "humanoid", "japanese", "words", "mixamo", "hctp")
+OLD_NAMES = {"mixamo": "humanoid"}     # what the tables were called before (saved settings)
+NAMES_CHOICES = ("auto", "humanoid", "japanese", "words", "mixamo")
 
 
 def table_key(names):
     """a --names value (old names allowed) -> the table name now in use"""
-    return OLD_NAMES.get(names, names)
+    names = OLD_NAMES.get(names, names)
+    return names if names in NAME_TABLES or names == "auto" else "auto"   # other retired names: guess
 
 
 # old function names (Blender add-ons / scripts written before the rename)
-hctp_name, mixamo_name = japanese_name, humanoid_name
+mixamo_name = humanoid_name
 STANDARD = set(["pelvis", "vertebrae2", "vertebrae3", "vertebrae4", "neck", "head"] +
                [sd + p for sd in "lr" for p in ("clavicle", "humerus", "radius", "wrist", "femur", "tibia",
                                                 "metatarsal", "phalanges")])

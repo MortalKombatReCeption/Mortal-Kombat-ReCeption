@@ -28,6 +28,8 @@ import mko_write   # noqa: E402
 from mkd_model import VER, _normpacked3, chunk, join_strips, padbytes, r16   # noqa: E402
 
 BASE, TABLE, ROW, ROWS = 0x10000, 0x231750, 0x58, 25
+# row of each arena in the known build's table (filled from it when it is found)
+KNOWN_ROW = {'acidbath': 0, 'canvastraining': 1, 'cruins': 2, 'dragonfly': 3, 'drum_arena': 4, 'fortress': 5, 'icepalace': 6, 'kuatanpalace': 7, 'losttomb': 9, 'portal': 10, 'sb_center': 11, 'shangentrance': 12, 'shang_palace': 13, 'lavashrine': 14, 'temple': 15, 'coffintomb': 19, 'studio': 22, 'ship': 23, 'molochlair': 24}
 
 # What DA's startup code of each arena does, as far as it can be said in an arena script of Deception.
 # SCROLL: moving textures (part id, u, v of texture 1, u, v of texture 2, per tick).
@@ -91,6 +93,10 @@ FLARE = {'drum_arena': (0x24DCE0, 0x231FE8)}
 PMORPH = {'shang_palace': [(1, 0x24E258, 2), (2, 0x24E258, 2)]}
 # DA's souls (0xA1590 / 0xA1C10): circle centre x, z and the nameless sprite items (soul face, trail glow)
 SOULS = {'shang_palace': (0.0, -20.0, 2, 3)}
+# DA's weather rain (startup calls 0xFE000 three times in four, Nethership: emitters 0x33 / 0x34 = falling streaks,
+# gameart item 0x77; 0x35 = splashes on the floor, 4x4 flipbook item 0x79): box half width, height, half depth, drops
+# and splashes per tick. Rebuilt as host particles (arena.ini emit = rain / splash).
+RAIN = {'ship': (7.0, 7.0, 7.0, 12.0, 2.0)}
 MUSIC = {'drum_arena': ("music_drum_arena", (0, 3, 1, 2), "bg_drum_arena")}
 MUSIC_BANK = {'beetlelair': 0x0D, 'courtyard': 0x1A, 'kangtomb': 0x0C, 'livingforest': 0x18, 'nexus': 0x12, 'portal': 0x19, 'thepit': 0x1B}
 FIRE = ("fire_ph", "lt_fire", "ab_fire", "sp_fire_")        # flames: these textures are stand-ins for the animated fire
@@ -112,6 +118,7 @@ BACK = {                                        # part id: drawing layer, 0 = fi
 class Xbe:
     def __init__(self, path):
         x = open(path, "rb").read()
+        self.info = "%s: %d bytes, %s" % (path, len(x), "XBE" if x[:4] == b"XBEH" else "NOT an XBE (starts %r)" % x[:8])
         self.img = bytearray(0x440000)
         n, sh = struct.unpack_from("<2I", x, 0x11C)
         for i in range(n):
@@ -133,14 +140,47 @@ class Xbe:
     def ok(self, a):
         return 0x230000 < a < BASE + len(self.img)
 
+    delta = 0                                   # how far this XBE's data sits from the one the tables were read from
+
+    def row_name(self, a):
+        w = self.u(a, 22)
+        if not self.ok(w[0]) or not self.ok(w[1]) or not self.ok(self.u(w[1])):
+            return None, w
+        return self.s(self.u(w[1])).lower(), w
+
     def arena(self, name):
+        want = name.lower() + ".sec"
         for r in range(ROWS):
-            w = self.u(TABLE + ROW * r, 22)
-            if not self.ok(w[0]) or not self.ok(w[1]) or not self.ok(self.u(w[1])):
-                continue
-            if self.s(self.u(w[1])).lower() == name.lower() + ".sec":
+            n, w = self.row_name(TABLE + ROW * r)
+            if n == want:
                 return TABLE + ROW * r, w
-        raise SystemExit("no arena " + name)
+        # another build of the game: look for a row whose name pointer chain ends at "<name>.sec"
+        # (a string that only ends with it, e.g. "bgnd_<name>.sec", counts too)
+        img, low = bytes(self.img), bytes(self.img).lower()
+        i = low.find(want.encode() + b"\0")
+        while i >= 0:
+            st = img.rfind(b"\0", 0, i) + 1
+            if i - st < 16:
+                sa = struct.pack("<I", st + BASE)
+                j = img.find(sa)
+                while j >= 0:
+                    if j % 4 == 0:
+                        pa = struct.pack("<I", j + BASE)
+                        k = img.find(pa)
+                        while k >= 0:
+                            if k % 4 == 0 and k >= 4:
+                                a = k - 4 + BASE
+                                n, w = self.row_name(a)
+                                if n and n.endswith(want):
+                                    Xbe.delta = a - (TABLE + ROW * KNOWN_ROW.get(name.lower(), 0)) if name.lower() in KNOWN_ROW else 0
+                                    print("%s: arena table row found at %X (another build of the game, shift %+X)" % (name, a, Xbe.delta))
+                                    return a, w
+                            k = img.find(pa, k + 1)
+                    j = img.find(sa, j + 1)
+            i = low.find(want.encode() + b"\0", i + 1)
+        import hashlib
+        raise SystemExit("no arena %s (%s; loaded image md5 %s; \"%s\" in it: %s)" % (
+            name, self.info, hashlib.md5(img).hexdigest()[:12], want, low.find(want.encode()) >= 0))
 
     def lights(self, a):
         out = []
@@ -658,6 +698,7 @@ def main(da, art, x, mod, title=None, picture=None, log=print):
                 name, ax, ay, az, math.degrees(t), sc, sp, " ".join("%s_%s.mka" % (x.lower(), a) for a in an))
     # swaying banners and the lens flare
     for item, kt in MORPH.get(x.lower(), ()):
+        kt += xbe.delta
         last, kp = xbe.u(kt, 2)
         if last > 255 or kp != kt - 8 * (last + 1):
             log("morph keys for item %d not found at %X: left out" % (item, kt))
@@ -672,6 +713,7 @@ def main(da, art, x, mod, title=None, picture=None, log=print):
             fo.write(b"".join(struct.pack("<If", fr, wt) for fr, wt in keys))
         actor_lines += "morph   = %s\n" % fn
     for pid, kt, mode in PMORPH.get(x.lower(), ()):
+        kt += xbe.delta
         last, kp = xbe.u(kt, 2)
         if last > 255 or kp != kt - 8 * (last + 1):
             log("morph keys for part %d not found at %X: left out" % (pid, kt))
@@ -705,6 +747,7 @@ def main(da, art, x, mod, title=None, picture=None, log=print):
         actor_lines += "souls   = %.1f %.1f %s %s\n" % (cx, cz, sn[0], sn[1])
     if x.lower() in FLARE:
         sp, lp = FLARE[x.lower()]
+        sp, lp = sp + xbe.delta, lp + xbe.delta
         sun, fl = xbe.f(sp, 3), []
         for k in range(8):
             off, tid = xbe.f(lp + 8 * k, 1)[0], xbe.u(lp + 8 * k + 4)
@@ -717,6 +760,21 @@ def main(da, art, x, mod, title=None, picture=None, log=print):
             fl.append("%.2f %s_%03d" % (off, stem.upper(), titem[tid & 0xFFFF]))
         if fl:
             actor_lines += "flare   = %.1f %.1f %.1f  %s\n" % (*sun, "  ".join(fl))
+    if x.lower() in RAIN:
+        ga = os.path.join(da, "gameart.ssf")
+        if os.path.exists(ga):
+            gi = ces.nested_items(ces.top_chunks(open(ga, "rb").read())[0][1])[1]
+            rn = []
+            for gk in (0x77, 0x79):
+                titem[("ga", gk)] = len(texs)
+                texs.append(mkda_tex.convert_item(gi[gk][2]))
+                tnames.append("rain_%x" % gk)
+                rn.append("%s_%03d" % (stem.upper(), titem[("ga", gk)]))
+            hx, hy, hz, rate, srate = RAIN[x.lower()]
+            actor_lines += "emit    = rain %s 1 1 1 0.9 %g 60 %g,%g,%g\n" % (rn[0], rate, hx, hy, hz)
+            actor_lines += "emit    = splash %s 4 4 16 0.35 %g 16 %g,0,%g\n" % (rn[1], srate, hx, hz)
+        else:
+            log("no gameart.ssf next to the DA files: the rain is left out")
     for pid, amp in SLOSH.get(x.lower(), ()):
         actor_lines += "slosh   = %d %g\n" % (pid, amp)
     bank_lines = "".join("bank    = %d %s\n" % b for b in banks)

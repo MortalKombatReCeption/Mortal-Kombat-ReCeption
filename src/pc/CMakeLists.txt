@@ -15,6 +15,7 @@ add_executable(mkd_pc
     recomp_sfd.c
     krnl_shim.c
     xinput_sdl.c
+    ctl_route.c
     ssf.c
     sec.c
     tex_gl.c

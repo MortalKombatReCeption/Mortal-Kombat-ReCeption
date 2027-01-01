@@ -67,13 +67,29 @@ static int json_bool(const char *buf, const char *key, int def)
     if (!p || !(p = strchr(p + strlen(k), ':'))) return def;
     p++;
     while (*p == ' ' || *p == '\t') p++;
+    if (*p == '"') p++;                    /* "true" in quotes too (RecompLauncher writes strings) */
     if (!strncmp(p, "true", 4)) return 1;
     if (!strncmp(p, "false", 5)) return 0;
     return def;
 }
 
+static void json_str(const char *buf, const char *key, char *out, size_t cap)
+{
+    char k[64];
+    snprintf(k, sizeof(k), "\"%s\"", key);
+    const char *p = strstr(buf, k), *q;
+    if (!p || !(p = strchr(p + strlen(k), ':')) || !(p = strchr(p, '"')) || !(q = strchr(p + 1, '"'))) return;
+    size_t n = (size_t)(q - p - 1);
+    if (n >= cap) n = cap - 1;
+    memcpy(out, p + 1, n);
+    out[n] = 0;
+}
+
 void lc_load_settings(LauncherSettings *s)
 {
+    strcpy(s->dev[0], "auto"); strcpy(s->dev[1], "auto");
+    s->dev_name[0][0] = s->dev_name[1][0] = 0;
+    strcpy(s->btn, "auto");
     s->widescreen = true;
     s->fullscreen = false;
     s->skip_intro = false;
@@ -99,6 +115,11 @@ void lc_load_settings(LauncherSettings *s)
     s->unlock_npcs   = json_bool(buf, "unlock_npcs", 0);
     s->fatality_list = json_bool(buf, "fatality_list", 0);
     s->custom_arenas = json_bool(buf, "custom_arenas", 1);
+    json_str(buf, "p1_device", s->dev[0], sizeof s->dev[0]);
+    json_str(buf, "p2_device", s->dev[1], sizeof s->dev[1]);
+    json_str(buf, "p1_device_name", s->dev_name[0], sizeof s->dev_name[0]);
+    json_str(buf, "p2_device_name", s->dev_name[1], sizeof s->dev_name[1]);
+    json_str(buf, "button_icons", s->btn, sizeof s->btn);
     const char *r = strstr(buf, "\"resolution\"");
     if (r && (r = strchr(r + 12, ':')) && (r = strchr(r, '"'))) sscanf(r + 1, "%ux%u", &s->res_w, &s->res_h);
 }
@@ -120,6 +141,11 @@ bool lc_save_settings(const LauncherSettings *s)
             "  \"fatality_list\": %s,\n"
             "  \"custom_arenas\": %s,\n"
             "  \"resolution\": \"%ux%u\",\n"
+            "  \"p1_device\": \"%s\",\n"
+            "  \"p1_device_name\": \"%s\",\n"
+            "  \"p2_device\": \"%s\",\n"
+            "  \"p2_device_name\": \"%s\",\n"
+            "  \"button_icons\": \"%s\",\n"
             "  \"mkd_data\": \"orig/mkd\"\n"
             "}\n",
             s->widescreen ? "true" : "false", s->fullscreen ? "true" : "false",
@@ -127,7 +153,9 @@ bool lc_save_settings(const LauncherSettings *s)
             s->log_audio ? "true" : "false", s->use_mods ? "true" : "false",
             s->unlock_npcs ? "true" : "false", s->fatality_list ? "true" : "false",
             s->custom_arenas ? "true" : "false",
-            s->res_h ? s->res_w : (s->widescreen ? 1280u : 960u), s->res_h ? s->res_h : 720u);
+            s->res_h ? s->res_w : (s->widescreen ? 1280u : 960u), s->res_h ? s->res_h : 720u,
+            s->dev[0][0] ? s->dev[0] : "auto", s->dev_name[0], s->dev[1][0] ? s->dev[1] : "auto", s->dev_name[1],
+            s->btn[0] ? s->btn : "auto");
     fclose(f);
     return true;
 }

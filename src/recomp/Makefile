@@ -7,7 +7,7 @@ CFLAGS = -m32 -march=i686 -mstackrealign -O2 -ffreestanding -fno-pic -fno-pie -f
 
 OBJS = ../../build/recomp/recomp_host.o ../../build/recomp/debug_cheats.o
 
-../../build/recomp/mkd_recomp: recomp_host.c bugreport.inc.c locks.inc.c modpatch.inc.c roster.inc.c classic.inc.c mka.inc.c arena.inc.c arenazone.inc.c arenamove.inc.c freecam.inc.c limbcut.inc.c fatlist.inc.c fatprops.inc.c plugins.inc.c cheatmenu.inc.c menukreate.inc.c kreate.inc.c fatpractice.inc.c modprops.inc.c shadow.inc.c debug_cheats.c debug_cheats.h mkd_bridge.h xasm.h
+../../build/recomp/mkd_recomp: recomp_host.c bugreport.inc.c locks.inc.c modpatch.inc.c roster.inc.c classic.inc.c mka.inc.c mkarena.inc.c arena.inc.c arenazone.inc.c mkanis.inc.c arenamove.inc.c freecam.inc.c limbcut.inc.c fatlist.inc.c fatprops.inc.c plugins.inc.c cheatmenu.inc.c menukreate.inc.c kreate.inc.c fatpractice.inc.c vscpu.inc.c cpu_box.h modprops.inc.c shadow.inc.c debug_cheats.c debug_cheats.h mkd_bridge.h xasm.h
 	mkdir -p ../../build/recomp
 	$(CC) $(CFLAGS) -c recomp_host.c -o ../../build/recomp/recomp_host.o
 	$(CC) $(CFLAGS) -c debug_cheats.c -o ../../build/recomp/debug_cheats.o

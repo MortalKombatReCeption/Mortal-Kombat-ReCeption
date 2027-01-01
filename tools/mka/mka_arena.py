@@ -10,6 +10,7 @@ template, with Armageddon's lights, camera and sizes. Ring: our own wall (ARENAS
 Death traps are host code (src/recomp/arena.inc.c), set up by the `trap =` lines of the arena .ini.
 """
 import os
+import re
 import struct
 import sys
 
@@ -19,6 +20,7 @@ import da_arena    # noqa: E402
 import gc_sec      # noqa: E402
 import mk7         # noqa: E402
 import mkx         # noqa: E402
+import mkd_model   # noqa: E402
 
 F = lambda v: struct.unpack("<I", struct.pack("<f", v))[0]
 # name in the menu, music, ring (x, z corners), extra .ini lines
@@ -79,7 +81,9 @@ for _k, _n in (("kon_jungle4_fa", "BOTAN JUNGLE"), ("kon_icepath_arena", "ARCTIK
 # model items the arena's script loads beside BACKGROUND that already sit at their world place (the small breakable
 # props need positions from the scripts: not placed yet)
 for _k, _m in (("belltower", ["BTW_EXTRAS"]), ("battlearena", ["SKY"]), ("lumbermill", ["SKY"]), ("soulchamber", ["SKY"]),
-               ("outworldspire", ["SKY"]), ("hell", ["HEL_HELL_RING"]), ("goros_lair", ["GLR_OUTSIDECELL"])):
+               ("outworldspire", ["SKY"]), ("hell", ["HEL_HELL_RING"])):
+    # (Goro's Lair's GLR_OUTSIDECELL is NOT one of them: it is a whole copy of the lair (floor, walls) that Armageddon
+    # places 12 times round the arena at run time; one copy at the origin covered the real floor with its dark one)
     ARENAS[_k]["models"] = _m
 # parts parked at the arena's middle that Armageddon's script moves into place (carts, a rock, a table): hidden
 ARENAS["wastelands"]["hide_parts"] = (275,)
@@ -94,6 +98,21 @@ _pts = lambda ps: " ".join("%g,%g,%g" % p for p in ps)
 _WL_TORCH = ((-12.9, 1.605, -11.15), (11.72, 2.279, -9.992), (13.75, 2.023, 9.888), (39.56, -11.59, 11.25), (14.1, 2, -6.9), (14.1, 2, 10))
 _WL_CATFIRE = ((-1.495, 1.432, 14.1), (49.47, -12.93, -9.132), (57.61, -12.6, -4.023), (57.28, -13.61, 9.164), (48.89, -12.91, 11.52))
 _WL_BIG = ((-29.19, 9.427, 24.89), (-26.4, 6.427, 27.7), (-23.49, 9.427, 20.71))
+# Prison's ceiling fan (blades at y 5.2..6.3): the stage-fatality victim disappears once the fan has him
+ARENAS["prison"]["ini"] = ARENAS["prison"].get("ini", "") + "fatality_hide = 5.2\n"
+# Prison's wall monitors (Armageddon's breakables, Armageddon danger zones 4-7 sit on them): intact BW_screen part
+# (odd id) with a hidden BROKENglass twin (id + 1) at the same place; a fighter knocked into the wall there smashes
+# it (arenazone.inc.c breakable wall: intact hidden, broken shown, debris). (x, z) = the screen's middle, side = the wall
+_PRI_SCREENS = ((0xC9, 4.9, -12.0, "z"), (0xD3, -5.15, -12.5, "z"), (0xCD, 12.0, 4.9, "x"), (0xD7, 12.5, -5.15, "x"),
+                (0xCB, -4.9, 12.0, "z"), (0xD5, 5.15, 12.5, "z"), (0xCF, -12.0, -4.9, "x"), (0xD9, -12.5, 5.15, "x"))
+def _pri_screen(pid, x, z, side):
+    sg = 1.0 if (z if side == "z" else x) > 0 else -1.0
+    a, b = (x - 1.0, x + 1.0), (sg * 10.9, sg * 12.6)        # 1 m either side, from 0.5 m in front of the wall
+    if side == "x":
+        a, b = b, (z - 1.0, z + 1.0)
+    return ("trap_zone = wall %.2f %.2f %.2f %.2f -0.5 3.5 0.03 screen_%x %x show=%x debris=GRATEPEBBLESMALL,6,0.6\n"
+            % (min(a), min(b), max(a), max(b), pid, pid, pid + 1))
+ARENAS["prison"]["ini"] += "".join(_pri_screen(*q) for q in _PRI_SCREENS)
 ARENAS["wastelands"]["ini"] = ARENAS["wastelands"].get("ini", "") + "".join(
     "place   = %x %g %g %g %g\n" % (ids[1], x, y, z, a) for ids, a, (x, y, z) in _WL_CATS) + (   # the base; the rest hangs on it
     "emit    = fire WSTL_BLAST 4 4 16 0.55 0.45 32 %s\n" % _pts(_WL_TORCH) +
@@ -404,8 +423,12 @@ def mka_walls(b, floor, keep=None, floors=None):
         dn = [g for g in fl if g < f]
         y0, y1 = max(min(min(ys), f) - 3.0, dn[-1] + 2.5) if dn else min(min(ys), f) - 3.0, max(max(ys) if not up else min(max(ys), up[0] - 0.5), top)
         (x0, _, z0), (x1, _, z1) = c[0], c[3]
+        # Deception's walls block from one side only, and Armageddon's corner order doesn't say which side faces the
+        # fight (Prison, Battle Arena, Pyramid Top, several Konquest rooms came out facing away: fighters walked
+        # through). Every wall goes in both ways round.
         quads.append(struct.pack("<I12f", 4, x0, y0, z0, x0, y1, z0, x1, y1, z1, x1, y0, z1))
-    return struct.pack("<I2I", 1, len(quads), 0x1F) + b"".join(quads), len(quads), n
+        quads.append(struct.pack("<I12f", 4, x1, y0, z1, x1, y1, z1, x0, y1, z0, x0, y0, z0))
+    return struct.pack("<I2I", 1, len(quads), 0x1F) + b"".join(quads), len(quads) // 2, n
 
 
 def find_module(d, S):
@@ -430,6 +453,251 @@ def find_module(d, S):
             a["prefix"] = min(lv, key=len)[:-len("_levels")]
             return big, a
     raise ValueError("no arena script found")
+
+
+# arenas whose own Armageddon script runs (mka_arena_conv.py); the others still use the Katakombs module + tables
+# arenas whose own Armageddon script is converted (mka_arena_conv.py); NO_CONVERT ones still use the KataKombs module
+# + hand tables. Env MKA_CONVERT=0 switches conversion off, =1 / =<key> forces it.
+NO_CONVERT = {"wastelands", "meteorstorm", "kon_sk_throneroom_fa", "kon_final_battle_fa"}   # crash in their effects / props (follow-up)
+CONVERT = None
+# arenas whose own hazards / death traps are ported (the others keep the hand-made trap_zone / take= lines and their
+# converted scripts make no danger zones)
+# Armageddon functions made empty after conversion, per arena:
+#   subway call_passby_train: shows the pass-by train SB_TRAIN and moves it with a cut-scene and native 0x2000057, neither
+#   ported, so the train stood still at the platform from the round after a trap (our own trap train and intro cover it)
+# arenas whose own script intro (intro_cam_begin / intro_cam_end, called by Armageddon's engine by name) is run by
+# the recomp (arena .ini intro_script =): Prison opens its doors with two Sektor figures (NIS prison_into)
+INTRO_SCRIPT = {"prison"}
+# NIS actors whose curve is in another actor's space (mka_nis.bake_scene parents=): Prison's corner-fan transition
+NIS_PARENTS = {("prison", "grate_fatality"): {"VICTIM": "DUMMY_FAN"}}
+STUB_FUNCS = {"subway": ["call_passby_train"]}
+OWN_TRAPS = {"outworldspire", "evil_tower", "goros_lair", "prison", "belltower", "armory"} | (set(os.environ.get("MKA_OWN_TRAPS", "").split(",")) - {""})   # MKA_OWN_TRAPS=<keys> adds more to test
+
+
+# Armageddon arena pick-up weapons: their own style modules aren't converted, so the pack carries the weapon style of a
+# Deception arena (its module / label / anims sections, copied unchanged) under the module name Armageddon's script
+# loads (0x2000032 -> 1173 load_bgnd_style, 0x20000DB -> 822 place weapon). The weapon lying in the arena and the
+# green marker are the arena's own parts; the weapon in the hand is the pack's WEAPON / WEAPON_TR / WEAPON_RF.
+# Battle Arena (shk_ham.mko) / Fire Well (hot_poker.mko) have one too: not wired yet.
+WEAPONS = {"armory": ("armory_hammer.mko", "skytemple.ssf", "warhammer.mko")}
+
+
+def gc_mko_sections(path):
+    import gc_mko
+    return gc_mko.ssf_sections(path)
+
+
+def weapon_sections(art, x, log):
+    """[(name, type, kind, bytes)] of the Deception weapon style for arena x, first = the module"""
+    if x not in WEAPONS:
+        return []
+    sys.path.insert(0, os.path.join(HERE, "..", "arena"))
+    import arena_weapons
+    I = arena_weapons.info(art, WEAPONS[x][1])
+    out = [(n, t, k[0], k[1]) for n, t, k in I["sections"]]
+    out.sort(key=lambda e: e[0] != I["module"])
+    log("%s: arena weapon = %s from %s (%s)" % (x, I["module"], WEAPONS[x][1], ", ".join(e[0] for e in out)))
+    return out
+
+
+def convert_own(d, S, big, a, stem, col, tmpl_mko, floor, lv0, log, mka_root=None, x_key=None):
+    """(module, (fx section name, fx module) or None, report)"""
+    import mka_arena_conv
+    sec_name = next(s for s in a["s4c"].split(b"\0") if s.endswith(b".sec")).decode()
+    col_name = next((nm for t, nm, b in gc_sec.items(d[S[big][0]:S[big][0] + S[big][1]]) if t == 6), None)
+    fxs = [s.decode() for s in a["s4c"].split(b"\0") if s.endswith(b"_fx.mko")]
+    names = {sec_name: stem + ".sec"}
+    if col_name:
+        names[col_name] = col
+    fx7 = None
+    for i, s in enumerate(S):                     # the effects module = the other section that parses as a module
+        if i == big or fx7 is not None:
+            continue
+        try:
+            b = mkx.to_be(d[s[0]:s[0] + s[1]])
+            f = mk7.parse(b)
+        except Exception:
+            continue
+        if f["funcs"] and f["names"] != a["names"] and any("emitter" in p["name"] or "_fx" in p["name"] for p in f["procs"]):
+            fx7 = b
+    anims_name = next((s.decode() for s in a["s4c"].split(b"\0") if s.endswith(b"_anims.sec") and
+                       s.decode().startswith(sec_name[:-4])), None)
+    if anims_name:                                # data field 38: the arena's BGND_ANI section (ids 3000 + k)
+        names[anims_name] = stem + "_anims.sec"
+    fx_name = None
+    if fx7 and fxs:
+        fx_name = stem + "_fx.mko"
+        names[fxs[0]] = fx_name
+    import mka_fighter
+    keys = list(ARENAS)
+    base = 0x2400 + 0x20 * (keys.index(x_key) if x_key in keys else len(keys))   # 32 sound ids per arena
+    free = [k for k in bgnd_section(d, S)[1] if k < 33] if anims_name else []    # stage loader clears 33 entries
+    if x_key in WEAPONS:                          # the module name the script loads -> the copied style's
+        names[WEAPONS[x_key][0]] = WEAPONS[x_key][2]
+    mko, fx, rep = mka_arena_conv.convert(a, fx7, tmpl_mko, names, log, mka_fighter.Mka(mka_root), base,
+                                          own_traps=x_key in OWN_TRAPS, anim_free=free, weapon=x_key in WEAPONS)
+    import mko_write
+    m = mko_write.Module(mko)
+    if os.environ.get("MKA_DUMP_MKO"):            # test aid: the converted module as a file
+        open(os.environ["MKA_DUMP_MKO"], "wb").write(mko)
+    lp = [q for q in m.procs if m.name(q[0]).endswith("_levels")][0][2] * 4
+    struct.pack_into("<f", m.data, lp, floor)
+    for fn in STUB_FUNCS.get(x_key, ()):          # functions that must do nothing here: body = one end word
+        i = m.func_index(fn)
+        if i:
+            m.funcs[i - 1][1] = len(m.code) // 4
+            m.code += struct.pack("<I", 0)
+            log("%s: %s does nothing (STUB_FUNCS)" % (x_key, fn))
+    rep["anims"] = bgnd_anims(d, S, rep.get("anim_extra", []), log) if anims_name and not os.environ.get("MKA_NO_ANIMS") else None
+    return m.build(), ((fx_name, fx) if fx else None), rep
+
+
+NIS_SOUND_BASE = 0x5C00              # cut-scene sounds: 32 sound ids per arena (index in ARENAS), 0x5C00-0x5FFF
+
+
+def nis_scenes(ssf, ad, x, log, fmap=None, mka_root=None):
+    """Armageddon's cut-scenes with actors (the trap / transition NIS) -> arenas/<x>_<scene>.nis (mka_nis.bake_scene)
+    + their fighter anims (NIS_ANI_<k>__<clip> items) as arenas/<x>_nis_<clip>.mka; -> the arena .ini "nis =" lines
+    (scene name = the item name without _NSB, as the arena script loads it)"""
+    import mka_nis
+    raw = open(ssf, "rb").read()
+    nsb, anims, snds = {}, {}, {}
+    for o, n, *_ in sections(raw):
+        if n > 0x400000:
+            continue
+        try:
+            its = gc_sec.items(raw[o:o + n])
+        except Exception:
+            continue
+        for t, nm, b in its:
+            if b and nm.endswith("_NSB"):
+                nsb[nm[:-4].lower()] = b
+            elif b and nm.endswith("_SND"):
+                snds[nm[:-4].lower()] = b
+            elif b and nm.startswith("NIS_ANI_"):
+                anims[nm.split("__", 1)[-1].upper()] = mkx.anim(b)
+    names = ["VICTIM", "VICTIM_2", "ATTACKER", "LOCATOR"]       # the script's strings name the actors (nis_hash)
+    fno = {}
+    try:
+        mod = [m for m in find_module(raw, sections(raw)) if isinstance(m, dict)][0]
+        names += [t.decode("latin1") for t in re.findall(rb"[ -~]{2,}", mod["s4c"])]
+        fno = dict(fmap or {})
+    except Exception:
+        pass
+    out = []
+    import mka_fighter
+    A = mka_fighter.Mka(mka_root) if mka_root else None
+    keys = list(ARENAS)
+    sbase = NIS_SOUND_BASE + 0x20 * (keys.index(x) if x in keys else len(keys))
+    smap, slines, sbanks = {}, [], set()
+    for name, b in sorted(nsb.items()):
+        s = mka_nis.scene(b)
+        if not s or not any(c == mka_nis.ACTOR for c in s["objects"].values()):
+            continue
+        roots = lambda c: mka_nis.mka_root(anims[c.upper()]) if c.upper() in anims else None
+        tsnd = []                                   # the scene's own sounds (fan hits, crashes ...) -> our ids
+        for t, v, vol in mka_nis.scene_sounds(b, snds.get(name)):
+            if v not in smap:
+                if not A or (v >> 16) >= 0x158 or len(smap) >= 32:
+                    continue
+                bank, ev, gain, cat = A.sound(v)
+                smap[v] = sbase + len(smap)
+                slines.append("0x%X = mka_%s %d %.2f 5" % (smap[v], bank, ev, gain or 1.0))
+                sbanks.add(bank)
+            tsnd.append((t, smap[v], vol))
+        r = mka_nis.bake_scene(b, roots, names, fno.get, NIS_PARENTS.get((x, name)), tsnd)
+        if not r:
+            continue
+        data, meta = r
+        files = []
+        for an, c, kind in meta:
+            if kind == 1:
+                fl = []
+                for cc in c.split("+"):
+                    afn = "%s_nis_%s.mka" % (x, cc.lower())
+                    open(os.path.join(ad, afn), "wb").write(anims[cc.upper()])
+                    fl.append(afn)
+                files.append("+".join(fl))
+            else:
+                files.append("-")
+        nfn = "%s_%s.nis" % (x, name)
+        open(os.path.join(ad, nfn), "wb").write(data)
+        out.append("nis     = %s %s %s\n" % (name, nfn, " ".join(files)))
+        log("%s: NIS %s, actors %s, %d frames, %d sounds" % (x, name, " ".join(m[0] for m in meta),
+                                                            struct.unpack_from("<I", data, 8)[0], len(tsnd)))
+    if slines:                                      # arenas/<x>_nis.sounds + banks; roster.ini [sounds] rebuilt
+        mod = os.path.dirname(ad)
+        open(os.path.join(ad, x + "_nis.sounds"), "w").write("".join(l + "\n" for l in slines))
+        own_sounds(os.path.dirname(os.path.dirname(ssf)), mod, x + "_nis", {"sound_lines": slines, "banks": sorted(sbanks)}, log)
+    return out
+
+
+def own_ini(ini):
+    """an arena that runs its own traps keeps its hand-made ini lines except the hand-made traps (trap*, spawn)"""
+    keep = lambda l: not l.split("=")[0].strip().startswith(("trap", "spawn")) or \
+        (l.split("=")[0].strip() == "trap_zone" and l.split("=", 1)[1].split()[:1] == ["wall"])   # breakable props stay
+    return "".join(l + "\n" for l in ini.splitlines() if l.strip() and keep(l))
+
+
+def bgnd_section(d, S):
+    """(raw BGND_ANI section, indices of its empty items) or (None, [])"""
+    import add_special
+    for o, n, *_ in S:
+        if n > 0x400000:
+            continue
+        try:
+            it = gc_sec.items(d[o:o + n])
+        except Exception:
+            continue
+        if it and it[0][1].startswith("BGND_ANI_"):
+            sec = d[o:o + n]
+            return sec, [i for i, (t, nm, b) in enumerate(add_special.sec_items(sec)) if not b]
+    return None, []
+
+
+LAST_ANIMS = []
+
+
+def bgnd_anims(d, S, extra, log):
+    """the arena's BGND_ANI section (Deception loads every item into 0x6221E0: ids 3000 + k), records converted to
+    Deception's MKA version; Armageddon shared anims Deception lacks go into its empty items (extra = [(k, bytes)])"""
+    import add_special
+    sec, free = bgnd_section(d, S)
+    if sec is None:
+        log("no BGND_ANI section")
+        return None
+    rep = {i: mkx.anim(b) for i, (t, nm, b) in enumerate(add_special.sec_items(sec)) if b}
+    for k, b in extra:
+        rep[k] = mkx.anim(b)
+    out = mkd_model.rebuild_section(sec, rep)
+    global LAST_ANIMS
+    LAST_ANIMS = sorted(rep.items())                # (slot, MKA3 record) for the arena_anim files
+    return out[:8] + bytes(4) + out[12:]
+
+
+def own_sounds(mka, mod, x, rep, log):
+    """the converted script's sounds: arenas/<x>.sounds ([sounds] lines), their banks as files/sndsxbox/mka_<bank>,
+    then the mod's roster.ini [sounds] = every arena's .sounds file (roster.ini without [fighter] adds only sounds)"""
+    ad = os.path.join(mod, "arenas")
+    os.makedirs(ad, exist_ok=True)
+    open(os.path.join(ad, x + ".sounds"), "w").write("".join(l + "\n" for l in rep["sound_lines"]))
+    for bank in rep["banks"]:
+        src = os.path.join(mka, "sndsxbox", bank)
+        if not all(os.path.isfile(src + e) for e in (".mbx", ".msx")):
+            log("%s: no sound bank %s" % (x, bank))
+            continue
+        os.makedirs(os.path.join(mod, "files", "sndsxbox"), exist_ok=True)
+        for e in (".mbx", ".msx"):
+            dst = os.path.join(mod, "files", "sndsxbox", "mka_" + bank + e)
+            if not os.path.exists(dst):
+                open(dst, "wb").write(open(src + e, "rb").read())
+    lines = []
+    for f in sorted(os.listdir(ad)):
+        if f.endswith(".sounds") and not f.startswith("-"):
+            lines += [l for l in open(os.path.join(ad, f)).read().splitlines() if l.strip()]
+    open(os.path.join(mod, "roster.ini"), "w").write(
+        "; sounds of the converted Armageddon arena scripts (tools/mka/mka_arena.py)\n[sounds]\n" + "".join(l + "\n" for l in lines))
+    log("%s: %d sounds, banks %s" % (x, len(rep["sound_lines"]), ", ".join(rep["banks"]) or "none"))
 
 
 def proc_named(a, suffix):
@@ -526,6 +794,16 @@ def main(mka, art, x, mod, picture=None, log=print):
     for k in range(3, 15):
         struct.pack_into("<I", m.data, lp + 4 * k, lv0[k])
     mko = m.build()
+    fx_sec = anims_sec = None
+    converted = False
+    cv = os.environ.get("MKA_CONVERT")
+    if a and cv != "0" and (cv in ("1", x) or x not in NO_CONVERT):    # the arena's own script (mka_arena_conv.py)
+        converted = True
+        mko, fx_sec, rep = convert_own(d, S, big, a, stem, col, tmpl[to:to + ts], floor, lv0, log, mka, x)
+        own_sounds(mka, mod, x, rep, log)
+        anims_sec = rep.get("anims")
+        log("%s: own script converted: %d functions, %d procs, natives left out %s, %d sounds not mapped"
+            % (x, rep["funcs"], rep["procs"], rep["unknown"] or "none", len(rep["sounds"])))
     if not cfg.get("reflect", True):        # data word 28 = background flags (0x620F2C + 0x70); bit 3 = floor reflections
         m = mko_write.Module(mko)
         d = [q for q in m.procs if m.name(q[0]).endswith("_data")][0][2] * 4
@@ -538,13 +816,40 @@ def main(mka, art, x, mod, picture=None, log=print):
         for i, k in enumerate((3, 5, 7, 9, 11, 13)):
             struct.pack_into("<f", m.data, lv + 4 * k, v[i])
         mko = m.build()
-    out = da_arena.ssf(tmpl, [(2, da_arena.section(ents)), (2, mko)])
+    wsecs = weapon_sections(art, x, log) if converted else []    # only the converted script loads / places it
+    if wsecs:                                     # Deception's arenas load the style again in their reload function
+        sys.path.insert(0, os.path.join(HERE, "..", "arena"))
+        import arena_prefab as ap
+        m = mko_write.Module(mko)
+        load = [1173, 2, 0, ap._add_str(m, WEAPONS[x][2])]
+        dp = next(i + 1 for i, p in enumerate(m.procs) if m.name(p[0]).endswith("_data"))
+        w, t, nf = ap._proc_words(m, dp)
+        if w[27]:
+            ap.append_to_function(m, w[27], load)
+        else:
+            w[27] = m.add_func("reload_arena_weapons", load + [0], 0)
+            ap._set_words(m, dp, w)
+        mko = m.build()
+    msec = da_arena.section(ents)
+    if wsecs:                                     # Armageddon's weapon trail has no MK material data: drawing it in
+        import add_special                        # the hand crashed (0x1EEA89); Deception's generic trail mesh instead
+        import mka_fighter
+        tsh = gc_mko_sections(os.path.join(art, "mkda_drahmin.ssf"))[2][1]
+        t28 = gc_mko_sections(os.path.join(art, "liukang.ssf"))[3][1]
+        msec = mka_fighter.trails(msec, next(b for t, n, b in add_special.sec_items(tsh) if n == "WEAPON_TR"), log,
+                                  next(b for t, n, b in add_special.sec_items(t28) if n == "WEAPON_TR"))
+    out = da_arena.ssf(tmpl, [(2, msec), (2, mko)] + ([(2, fx_sec[1])] if fx_sec else []) +
+                       ([(0, anims_sec)] if anims_sec else []) + [(k, b) for n, t, k, b in wsecs])
     os.makedirs(os.path.join(mod, "files", "art"), exist_ok=True)
     open(os.path.join(mod, "files", "art", stem + ".ssf"), "wb").write(out)
     os.makedirs(os.path.join(mod, "arenas"), exist_ok=True)
     open(os.path.join(mod, "arenas", x + ".ini"), "w").write(
         "[arena]\nname    = %s\nfile    = art/%s.ssf\nmodule  = %s.mko\nimage   = %s.png\n%s%s"
-        % (cfg.get("name", x.replace("_", " ").upper()), stem, stem, x, music_line, cfg.get("ini", "") + "".join(ZONES.get(x, []))))
+        % (cfg.get("name", x.replace("_", " ").upper()), stem, stem, x, music_line,
+           ("section = %s 3\n" % fx_sec[0] if fx_sec else "") +
+           ("section = %s_anims.sec 2\n" % stem if anims_sec else "") +
+           "".join("section = %s %d\n" % (n, t) for n, t, k, b in wsecs) +
+           (own_ini(cfg.get("ini", "")) if x in OWN_TRAPS else cfg.get("ini", "") + "".join(ZONES.get(x, [])))))
     models = list(cfg.get("models", []))
     if "SKY" in [nm for t, nm, b in ents if t == 4] and "SKY" not in models:
         models.append("SKY")             # a separate sky dome the script loads (it sits at its world place)
@@ -604,6 +909,31 @@ def main(mka, art, x, mod, picture=None, log=print):
                     fo.write("intro   = %s_intro.cam\n" % x)
                 log("%s: intro shot" % x)
                 break
+    if x in OWN_TRAPS and anims_sec:                        # the arena's own anims (ids 3000 + slot) as files: the
+        al = []                                             # game only loads the section for stock arenas (arena_anim)
+        for k, b in LAST_ANIMS:
+            if b[:4] == b"MKA\x03" and k < 33:
+                fn_ = "%s_ani%d.mka" % (x, k)
+                open(os.path.join(mod, "arenas", fn_), "wb").write(b)
+                al.append("arena_anim = %d %s\n" % (k, fn_))
+        with open(os.path.join(mod, "arenas", x + ".ini"), "a") as fo:
+            fo.write("".join(al))
+        log("%s: %d arena anims" % (x, len(al)))
+    if x in OWN_TRAPS:                                      # the trap cut-scenes (NIS) for mkanis.inc.c
+        try:                                                # script cues use the CONVERTED module's function numbers
+            import mko_write
+            cm = mko_write.Module(mko)
+            fmap = {cm.name(cm.funcs[i][0]) if isinstance(cm.funcs[i], (tuple, list)) else None: i + 1 for i in range(len(cm.funcs))}
+        except Exception as e:
+            log("%s: no function numbers for the NIS cues (%s)" % (x, e)); fmap = {}
+        lines = nis_scenes(os.path.join(mka, "art", fn + ".ssf"), os.path.join(mod, "arenas"), x, log, fmap, mka)
+        if x in INTRO_SCRIPT and fmap.get("intro_cam_begin"):
+            lines.append("intro_script = %d %d\n" % (fmap["intro_cam_begin"], fmap.get("intro_cam_end", 0)))
+        if x in FLOORS:                                     # level drops of its own script (mkarena.inc.c)
+            lines.append("drop_floors = %s\n" % " ".join("%g" % v for v in FLOORS[x]))
+        if lines:
+            with open(os.path.join(mod, "arenas", x + ".ini"), "a") as fo:
+                fo.write("".join(lines))
     if not os.path.exists(os.path.join(mod, "mod.ini")):
         open(os.path.join(mod, "mod.ini"), "w").write(
             "[mod]\nname = Arenas from Armageddon\nversion = 0.2\nauthor = \n"

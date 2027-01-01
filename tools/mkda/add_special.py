@@ -381,7 +381,7 @@ def main():
     # fatalities 1/2 use ids 0x1B3+ for their own fatality section; a hara-kiri (record 3) loads no
     # section and plays anims of the fighter's MAIN section past slot 34 (Scorpion HK_neckbreak_1 =
     # slot 35, id 0x1B3): copy those like main anims, preferably into slots 35+
-    harakiri = str(spec.get("fatality")) == "3"
+    harakiri = str(spec.get("fatality")) in ("3", "6")   # 6 = the second character's (sidekick fighters)
     top = 0x1B3 if spec.get("fatality") and not harakiri else 0x10000
     if harakiri:
         free = [i for i in free if i >= 35] + [i for i in free if i < 35]

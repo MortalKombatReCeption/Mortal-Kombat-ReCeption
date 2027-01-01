@@ -14,7 +14,7 @@ set O=%REPO%\build\win\pc
 set T=%O%\obj
 if not exist "%T%" mkdir "%T%"
 set F=-O2 -w -include "%HERE%pc_compat.h" -I"%PC%" -I"%PC%\..\recomp" -I"%PC%\third_party" -I"%SDL2_WIN%\include\SDL2" -I"%SDL2_WIN%\include" -I"%FFMPEG_WIN%\include"
-for %%f in (main.c recomp_gl.c recomp_sfd.c krnl_shim.c xinput_sdl.c ssf.c sec.c tex_gl.c rw_clump.c audio_sdl.c pselect_pc.c bugreport_pc.c kreate_pc.c mods.c audio_decode.c texmod.c proc.c ) do (
+for %%f in (main.c recomp_gl.c recomp_sfd.c krnl_shim.c xinput_sdl.c ssf.c sec.c tex_gl.c rw_clump.c audio_sdl.c pselect_pc.c bugreport_pc.c kreate_pc.c mods.c audio_decode.c texmod.c proc.c ctl_route.c ) do (
   %CC% %F% -c "%PC%\%%f" -o "%T%\%%~nf.o" || exit /b 1
 )
 %CC% -o "%O%\mkd_pc.exe" "%T%\*.o" -mconsole -L"%SDL2_WIN%\lib" -L"%FFMPEG_WIN%\lib" -lmingw32 -lSDL2main -lSDL2 -lavformat -lavcodec -lswscale -lswresample -lavutil -lopengl32 -lws2_32 -ldbghelp -Wl,-Bstatic -lpthread -Wl,-Bdynamic || exit /b 1

@@ -7,6 +7,9 @@
  *   MKD_DUMP_TEXTURES=1 (or =<dir>)  writes each new texture once to dump/textures/
  *   mods/<id>/textures/**            any PNG/JPG/TGA/BMP whose name contains
  *                                    mkd_<w>x<h>_<hash> replaces that texture, at any size
+ *   button-icon themes               PS2 / GameCube pictures built into mkd_pc (button_themes.h, made by
+ *                                    tools/buttons/embed_themes.py). The chosen one wins over mod packs and
+ *                                    can change at any time (texmod_theme_set + recomp_gl_retheme).
  */
 #include "texmod.h"
 #include "mods.h"
@@ -27,6 +30,7 @@
 #include "third_party/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "third_party/stb_image_write.h"
+#include "button_themes.h"
 
 typedef struct {
     uint64_t hash;
@@ -40,6 +44,10 @@ static bool     g_inited;
 static uint64_t *g_dumped;
 static int      g_ndumped, g_capdumped;
 static int      g_nreplaced_logged;
+
+/* ---- button-icon themes (built in): index 1 = ps2, 2 = gamecube (0 = Xbox = no replacement) */
+#define TM_THEMES 3
+static int      g_theme;
 
 static bool img_ext(const char *n)
 {
@@ -145,6 +153,42 @@ void texmod_init(void)
         if (g_nrep != before) printf("[mods] textures: %s adds %d replacement(s)\n", m->id, g_nrep - before);
     }
     if (g_nrep) qsort(g_rep, (size_t)g_nrep, sizeof(TexRep), cmp_rep);
+    printf("[buttons] %d built-in button icon pictures (PS2, GameCube)\n", (int)(sizeof k_button_pics / sizeof k_button_pics[0]));
+}
+
+int texmod_theme_available(int t)
+{
+    return t > 0 && t < TM_THEMES;
+}
+
+void texmod_theme_set(int t)
+{
+    texmod_init();
+    g_theme = (t > 0 && t < TM_THEMES) ? t : 0;
+}
+
+int texmod_theme(void) { return g_theme; }
+
+static const ButtonPic *theme_find(int t, uint64_t hash)
+{
+    if (t <= 0 || t >= TM_THEMES) return NULL;
+    for (size_t i = 0; i < sizeof k_button_pics / sizeof k_button_pics[0]; i++)
+        if (k_button_pics[i].theme == t && k_button_pics[i].hash == hash) return &k_button_pics[i];
+    return NULL;
+}
+
+uint8_t *texmod_load_theme(uint64_t hash, int t, int *w, int *h)
+{
+    const ButtonPic *bp = theme_find(t, hash);
+    int n = 0;
+    return bp ? stbi_load_from_memory(bp->png, (int)bp->len, w, h, &n, 4) : NULL;
+}
+
+bool texmod_theme_knows(uint64_t hash)
+{
+    for (int t = 1; t < TM_THEMES; t++)
+        if (theme_find(t, hash)) return true;
+    return false;
 }
 
 void texmod_set_dump(int on)
@@ -161,7 +205,7 @@ void texmod_set_dump(int on)
 bool texmod_active(void)
 {
     texmod_init();
-    return g_nrep > 0 || g_dump_dir[0];
+    return true;          /* the built-in button icons need the hash of every texture */
 }
 
 uint64_t texmod_hash(uint32_t w, uint32_t h, uint32_t fmt, const uint8_t *data, size_t bytes)
@@ -193,15 +237,23 @@ void texmod_name(uint64_t hash, uint32_t w, uint32_t h, char *out, size_t out_sz
 void texmod_dump(uint64_t hash, uint32_t w, uint32_t h, const uint8_t *bgra)
 {
     if (!g_dump_dir[0] || !bgra || !w || !h) return;
-    for (int i = 0; i < g_ndumped; i++) if (g_dumped[i] == hash) return;
-    if (g_ndumped == g_capdumped) {
-        int nc = g_capdumped ? g_capdumped * 2 : 1024;
-        uint64_t *n = (uint64_t *)realloc(g_dumped, (size_t)nc * sizeof(uint64_t));
+    /* hash set of dumped names (open addressing, grows at half full; was a linear list searched on every upload) */
+    if (!hash) hash = 1;
+    if (g_ndumped * 2 >= g_capdumped) {
+        int nc = g_capdumped ? g_capdumped * 2 : 4096;
+        uint64_t *n = (uint64_t *)calloc((size_t)nc, sizeof(uint64_t));
         if (!n) return;
+        for (int i = 0; i < g_capdumped; i++)
+            if (g_dumped[i]) { size_t j = (size_t)(g_dumped[i] * 0x9E3779B97F4A7C15ull >> 32) & (size_t)(nc - 1);
+                               while (n[j]) j = (j + 1) & (size_t)(nc - 1); n[j] = g_dumped[i]; }
+        free(g_dumped);
         g_dumped = n;
         g_capdumped = nc;
     }
-    g_dumped[g_ndumped++] = hash;
+    size_t j = (size_t)(hash * 0x9E3779B97F4A7C15ull >> 32) & (size_t)(g_capdumped - 1);
+    while (g_dumped[j]) { if (g_dumped[j] == hash) return; j = (j + 1) & (size_t)(g_capdumped - 1); }
+    g_dumped[j] = hash;
+    g_ndumped++;
 
     char name[64], path[700];
     texmod_name(hash, w, h, name, sizeof(name));
@@ -221,9 +273,17 @@ void texmod_dump(uint64_t hash, uint32_t w, uint32_t h, const uint8_t *bgra)
 
 uint8_t *texmod_load(uint64_t hash, int *w, int *h)
 {
-    if (!g_nrep) return NULL;
-    TexRep key = { hash, NULL };
-    TexRep *r = (TexRep *)bsearch(&key, g_rep, (size_t)g_nrep, sizeof(TexRep), cmp_rep);
+    const ButtonPic *bp = theme_find(g_theme, hash);   /* the chosen button icons win */
+    if (bp) {
+        int n = 0;
+        uint8_t *img = stbi_load_from_memory(bp->png, (int)bp->len, w, h, &n, 4);
+        if (img) return img;
+    }
+    TexRep *r = NULL;
+    if (g_nrep) {
+        TexRep key = { hash, NULL };
+        r = (TexRep *)bsearch(&key, g_rep, (size_t)g_nrep, sizeof(TexRep), cmp_rep);
+    }
     if (!r) return NULL;
     int n = 0;
     uint8_t *img = stbi_load(r->path, w, h, &n, 4);

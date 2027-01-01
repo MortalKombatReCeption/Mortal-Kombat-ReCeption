@@ -91,6 +91,132 @@ static void recomp_decode_dxt_block(const uint8_t *blk, uint8_t *out, int out_st
     }
 }
 
+/* textures the game rewrites again and again (fighter shadow images every frame, render targets) are not dumped:
+   each new content had a new hash, so MKD_DUMP_TEXTURES wrote two PNGs per frame in fights (user: 40 fps) */
+static int recomp_tex_dynamic(uint32_t id) {
+    static uint32_t key[4096], cnt[4096];
+    uint32_t h = (id * 2654435761u) >> 20;
+    for (uint32_t k = 0; k < 4096u; k++, h = (h + 1u) & 4095u) {
+        if (key[h] == id) return ++cnt[h] > 3u;
+        if (!key[h]) { key[h] = id; cnt[h] = 1; return 0; }
+    }
+    return 1;
+}
+/* Button-icon themes: the original pixels of every texture a theme replaces (fonts with button glyphs, menu
+ * icons; about 20) are kept, so a theme change can re-upload them at once (recomp_gl_retheme) without the game
+ * sending anything again. */
+typedef struct { uint32_t id, w, h; uint64_t hash; uint8_t *bgra; GLuint var[3]; } ThemeTex;
+static ThemeTex g_thtex[64];
+static int g_nthtex;
+
+static void theme_keep(uint32_t id, uint64_t hash, uint32_t w, uint32_t h, const uint8_t *bgra)
+{
+    int i = 0;
+    while (i < g_nthtex && g_thtex[i].id != id) i++;
+    if (i == g_nthtex) {
+        if (g_nthtex == 64) return;
+        g_nthtex++;
+        g_thtex[i].bgra = NULL;
+    }
+    size_t n = (size_t)w * h * 4;
+    uint8_t *c = (uint8_t *)realloc(g_thtex[i].bgra, n);
+    if (!c) return;
+    memcpy(c, bgra, n);
+    for (int v = 0; v < 3; v++) if (g_thtex[i].var[v]) glDeleteTextures(1, &g_thtex[i].var[v]);
+    g_thtex[i] = (ThemeTex){ id, w, h, hash, c, { 0, 0, 0 } };
+}
+
+/* Per-player icons (Automatic setting): on = players' styles differ. On the game's controller screen the left half
+ * of the screen gets player 1's style and the right half player 2's; while a fight is paused everything gets the
+ * pausing player's style (`pause` = 0 / 1, else -1). Styles are theme numbers 0 Xbox, 1 PS2, 2 GameCube. */
+static int g_pp_on, g_pp_style[2], g_pp_pause = -1;
+void recomp_gl_player_icons(int on, int s1, int s2, int pause_port)
+{
+    g_pp_on = on; g_pp_style[0] = s1; g_pp_style[1] = s2; g_pp_pause = pause_port;
+}
+static ThemeTex *theme_of(uint32_t id)
+{
+    for (int i = 0; i < g_nthtex; i++) if (g_thtex[i].id == id && g_thtex[i].bgra) return &g_thtex[i];
+    return NULL;
+}
+static GLuint theme_variant(ThemeTex *t, int style)          /* that style's copy of a themed texture */
+{
+    if (style < 0 || style > 2) return 0;
+    if (!t->var[style]) {
+        int rw = 0, rh = 0;
+        uint8_t *rep = style ? texmod_load_theme(t->hash, style, &rw, &rh) : NULL;
+        glGenTextures(1, &t->var[style]);
+        glBindTexture(GL_TEXTURE_2D, t->var[style]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE);
+        if (rep) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rw, rh, 0, GL_RGBA, GL_UNSIGNED_BYTE, rep); texmod_free(rep); }
+        else glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)t->w, (GLsizei)t->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, t->bgra);
+    }
+    return t->var[style];
+}
+/* the game's controller screen: its pad picture XB_CONTROLLER_1 (themed) and a player's panel frame CONTROLLER_BOT */
+#define HASH_PAD 0xa88bdd772e8bb25dull
+#define HASH_PANEL 0x03db2c0824c05d03ull
+static uint32_t g_panel_id;
+static int g_ctl_now;
+int recomp_gl_ctl_screen(void) { return g_ctl_now; }
+static void ctl_scan(const MkdBridge *br)
+{
+    int pad = 0, panel = 0;
+    for (uint32_t i = 0; i < br->cmd_count && i < MKD_MAX_CMDS; i++) {
+        uint32_t id = br->cmds[i].tex_id;
+        if (!id) continue;
+        if (g_panel_id && id == g_panel_id) panel = 1;
+        const ThemeTex *t = theme_of(id);
+        if (t && t->hash == HASH_PAD) pad = 1;
+    }
+    g_ctl_now = pad ? (panel ? 2 : 1) : 0;
+}
+static void theme_player_bind(const MkdBridge *br, const MkdDrawCmd *c)
+{
+    if (!g_pp_on || !c->tex_id) return;
+    int side;
+    if (g_pp_pause == 0 || g_pp_pause == 1) side = g_pp_pause;
+    else if (g_ctl_now) {
+        float sx = 0.0f;
+        uint32_t n = c->vert_count ? c->vert_count : 1u;
+        for (uint32_t j = 0; j < c->vert_count; j++) sx += br->verts[c->first_vert + j].x;
+        side = sx / (float)n >= (float)br->width * 0.5f;
+    } else return;
+    ThemeTex *t = theme_of(c->tex_id);
+    if (!t) return;
+    GLuint v = theme_variant(t, g_pp_style[side]);
+    if (v) { glBindTexture(GL_TEXTURE_2D, v); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
+}
+
+static void theme_upload(GLuint tex, const ThemeTex *t)
+{
+    int rw = 0, rh = 0;
+    uint8_t *rep = texmod_load(t->hash, &rw, &rh);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE);
+    if (rep) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rw, rh, 0, GL_RGBA, GL_UNSIGNED_BYTE, rep);
+        texmod_free(rep);
+    } else {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)t->w, (GLsizei)t->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, t->bgra);
+    }
+}
+
+void recomp_gl_retheme(void)
+{
+    int n = 0;
+    for (int i = 0; i < g_nthtex; i++) {
+        GLuint tex = recomp_find_tex(g_thtex[i].id);
+        if (tex && g_thtex[i].bgra) { theme_upload(tex, &g_thtex[i]); n++; }
+    }
+    printf("[buttons] %d texture(s) switched\n", n);
+}
+
 static GLuint recomp_upload_tex(uint32_t id, uint32_t w, uint32_t h, uint32_t fmt,
                                 const uint8_t *data, uint32_t bytes) {
     GLuint tex = recomp_find_tex(id);
@@ -139,7 +265,9 @@ static GLuint recomp_upload_tex(uint32_t id, uint32_t w, uint32_t h, uint32_t fm
     /* HD texture packs / dumping (mods/<id>/textures, MKD_DUMP_TEXTURES) */
     if (texmod_active()) {
         uint64_t hsh = texmod_hash(w, h, fmt, data, bytes ? bytes : (size_t)w * h * 4);
-        texmod_dump(hsh, w, h, bgra);
+        if (!recomp_tex_dynamic(id)) texmod_dump(hsh, w, h, bgra);
+        if (texmod_theme_knows(hsh)) theme_keep(id, hsh, w, h, bgra);
+        if (hsh == HASH_PANEL) g_panel_id = id;
         int rw = 0, rh = 0;
         uint8_t *rep = texmod_load(hsh, &rw, &rh);
         if (rep) {
@@ -330,6 +458,7 @@ static void recomp_render_2d(const MkdBridge *br, uint32_t first, uint32_t ncmd)
         if (recomp_bind_tex(br, c->tex_id, c->tex_w, c->tex_h, c->tex_fmt, c->tex_off, c->tex_bytes)) {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            theme_player_bind(br, c);
         }
         glBlendFunc(rw_blend_to_gl(c->src_blend), rw_blend_to_gl(c->dst_blend));
 
@@ -360,6 +489,7 @@ static void recomp_render_2d(const MkdBridge *br, uint32_t first, uint32_t ncmd)
 static float g_aspect;
 void recomp_gl_set_aspect(float aspect) { g_aspect = aspect; }
 void recomp_render_frame(MkdBridge *br, int win_w, int win_h) {
+    ctl_scan(br);
     if (g_aspect > 0.0f && win_w > 0 && win_h > 0) {   /* black bars around a picture of the game's shape */
         int vw = win_w, vh = win_h;
         if ((float)win_w > (float)win_h * g_aspect + 1.0f) vw = (int)((float)win_h * g_aspect + 0.5f);

@@ -26,6 +26,17 @@ def _m4(R, P):
     return M
 
 
+# sidekick fighters (two characters in one body, MK material id bit 0x400 = the second one): which one shows
+PARTNER = 0
+
+
+def _is_partner(mat):
+    import struct
+    import mkd_model
+    e = mkd_model.mk_ext(mat.get("raw", b"")) if mat.get("raw") else None
+    return bool(e and struct.unpack_from("<I", e[0], 4)[0] & 0x400)
+
+
 class Model:
     """GPU-ready data of one fighter body"""
     def __init__(self, body):
@@ -42,7 +53,11 @@ class Model:
         import mkd_model
         self.cutout = {t.lower() for t in mkd_model.see_through(body.item)}   # blended in game: alpha-test here
         by = {}
+        half = {mi: _is_partner(body.materials[mi]) for mi in {mi for mi, _ in g.meshes}}
+        pair = any(half.values())              # no second character: everything shows
         for mi, strip in g.meshes:
+            if pair and half[mi] != bool(PARTNER):
+                continue
             tris = mkd_model.strip_tris(strip) if len(strip) > 3 else [tuple(strip)]
             by.setdefault(body.materials[mi]["tex"] or "", []).extend(tris)
         for tex, tris in by.items():

@@ -287,7 +287,28 @@ def face_bind(skel, mkd):
         skel.bind = old
 
 
-def retarget_clip(skel, fighter_ssf, tmpl_rec):
+_REF = {}
+
+
+def opponent_skel(fighter_ssf):
+    """a typical stock fighter's skeleton (Kira, pelvis 1.09 m: stock fighters are 1.065 .. 1.112) for the height
+    of a 2-person clip's opponent half, which plays on whoever is the opponent"""
+    roots, d = [], os.path.dirname(os.path.abspath(fighter_ssf))
+    while os.path.dirname(d) != d:                    # the game folder above the mod (groups, KFighters/)
+        roots.append(os.path.join(d, "orig", "mkd", "art"))
+        d = os.path.dirname(d)
+    roots.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "orig", "mkd", "art"))
+    for root in roots:
+        p = os.path.join(root, "kira.ssf")
+        if os.path.exists(p):
+            if p not in _REF:
+                _REF[p] = GR.MkdSkel(open(p, "rb").read())
+            return _REF[p]
+    return None
+
+
+def retarget_clip(skel, fighter_ssf, tmpl_rec, opponent=False):
+    """opponent = True: the opponent half of a 2-person clip (its height follows a stock fighter's legs)"""
     mkd = GR.MkdSkel(open(fighter_ssf, "rb").read())
     face_bind(skel, mkd)
     C, s, t, err = GR.fit(skel, mkd)
@@ -297,7 +318,8 @@ def retarget_clip(skel, fighter_ssf, tmpl_rec):
         for k in range(len(p)):
             p[k] = (p[k][0], p[k][1] - np.array([0, skel.floor, 0]))
     skel.bind = [(R, P - np.array([0, skel.floor, 0])) for R, P in skel.bind]
-    nf, rots, root = GR.retarget(skel, mkd, skel.poses, skel.ft)
+    nf, rots, root = GR.retarget(skel, mkd, skel.poses, skel.ft, ground=True,
+                                 ground_skel=opponent_skel(fighter_ssf) if opponent else None)
     C2, s2, t2, _ = GR.fit(skel, mkd)
     pg = next(j.index for j in skel.J if j.name == "pelvis")
     skel.fitmap = (C2, s2, skel.bind[pg][1].copy(), skel.floor, getattr(skel, "loc", None))
@@ -781,13 +803,27 @@ def gore_events(spec, floor_at, clips=None, fps=None):
     return sorted(out, key=lambda e: e[0])
 
 
-def script(perf_end, music_id, cams=(), free_height=False, place=None, gore=()):
+def root_y0(rec):
+    """frame-0 root (pelvis) height of an MKA3 record, m above the floor (type-1 track, keys u16 frame + 3 x s16 mm)"""
+    o = 0x3C
+    while o + 12 <= len(rec):
+        t, bone, off = struct.unpack_from("<3I", rec, o)
+        if t == 0:
+            break
+        if t == 1:
+            return struct.unpack_from("<H3h", rec, off)[2] / 1000.0
+        o += 12
+    return None
+
+
+def script(perf_end, music_id, cams=(), free_height=False, place=None, gore=(), heights=None):
     ins, fighter = RH.ins, RH.fighter
     w = ins(728) + ins(0xFF000005, 0xD, 0)
     w += ins(34, 0x1B4, 0x23)                  # performer: the custom animation
     w += ins(35, 0x1B5, 0x23)                  # victim
     if place:                                  # 2-person clip: victim exactly `place` m in front (native 52 op 0xF2)
-        w += ins(52, 0xF2, F(place))
+        # + both bodies' frame-0 heights (the game only adds the root track's changes to where they stand)
+        w += ins(52, 0xF2, F(place), *([F(heights[0]), F(heights[1])] if heights and None not in heights else []))
     w += ins(276, F(1.0))
     w += fighter(0x10) + ins(1413, RH.PH, F(1.0))
     w += fighter(0x28) + ins(1413, RH.PH, F(1.0))
@@ -958,8 +994,7 @@ def run(a, log=print):
             entry["prev"] = prev.get("prev") or snapshot(a.game, a.mod, a.slot)
             # the two slots need their own section / function names
             x = (prev.get("name") or a.name or a.mod).lower()       # a rerun keeps its section / function
-            other = done.get(str(3 - a.slot), {})
-            if other and (other.get("name") or a.mod).lower() == x:
+            if any((o.get("name") or a.mod).lower() == x for k_, o in done.items() if k_ != key):
                 x = "%s%d" % (x, a.slot)
             entry["name"] = x
             entry["old_sec"] = prev.get("sec") or ("fat_anims_%s.sec" % (prev.get("name") or a.mod).lower() if prev else None)
@@ -987,8 +1022,15 @@ def _roster(mdir):
     return rpath, lines, get, files
 
 
+def _fat_key(slot):
+    """roster key + fatality number of a slot: 1 / 2 = `fatality`, 4 / 5 = the second character's (sidekick
+    fighters: records 4 / 5 of the 6-record table, `partner_fatality = <button> 1|2 ...`)"""
+    return ("partner_fatality", slot - 3) if slot > 3 else ("fatality", slot)
+
+
 def _fat_line(lines, slot):
-    return next((j for j, l in enumerate(lines) if l.startswith("fatality") and l.split()[3:4] == [str(slot)]), None)
+    key, n = _fat_key(slot)
+    return next((j for j, l in enumerate(lines) if l.split("=")[0].strip() == key and l.split()[3:4] == [str(n)]), None)
 
 
 def snapshot(game, mod, slot):
@@ -1059,7 +1101,7 @@ def _drop_music(lines, slot):
             and l.split("=")[0].strip().lower() != sid]
 
 
-def steady_pair(skel, vskel, window=10, log=print):
+def steady_pair(skel, vskel, window=10, log=print, turn=False):
     """keep the pair on the fight line: wrestling clips walk and circle round the ring, but the game keeps both
     fighters' objects where the move started (the camera and the fight line stay put), so the bodies wandered off
     to the side and the move ended off the line. Every frame of BOTH skeletons gets the same turn about the up axis
@@ -1073,18 +1115,30 @@ def steady_pair(skel, vskel, window=10, log=print):
         d = b[f] - a[f]
         ang.append(math.atan2(d[0], d[2]))
         wt.append(max(0.0, min(1.0, (float(np.linalg.norm(d)) - 0.3) / 0.5)))
+    # the turn to undo = the SLOW part of the line's turning only (walking / circling round the ring). A fast
+    # swing (more than max_rate a frame, e.g. the victim carried over the performer's head in a carry over the head or a
+    # suplex, where the pelvises cross and the line turns ~180 degrees in a few frames) or frames where they are
+    # too close for a direction are real motion: undoing them spun both bodies round mid-move (user report
+    # Jan 1 2027, a paired move flipped at frame 117 and broke its prop)
+    max_rate = math.radians(3.0)
+    cum, acc = [0.0], 0.0
+    for f in range(1, n):
+        dl = math.atan2(math.sin(ang[f] - ang[f - 1]), math.cos(ang[f] - ang[f - 1]))
+        if wt[f] >= 0.5 and wt[f - 1] >= 0.5 and abs(dl) <= max_rate:
+            acc += dl
+        cum.append(acc)
     sm = []
-    for f in range(n):
-        c = s_ = 0.0
-        for g in range(max(0, f - window), min(n, f + window + 1)):
-            w = wt[g] * (1.0 - abs(g - f) / float(window + 1))
-            c += w * math.cos(ang[g]); s_ += w * math.sin(ang[g])
-        sm.append(math.atan2(s_, c) if c or s_ else (sm[-1] if sm else ang[0]))
-    th0, m0 = sm[0], (a[0] + b[0]) * 0.5
+    for f in range(n):                              # smoothed, so the correction never jitters
+        g0, g1 = max(0, f - window), min(n, f + window + 1)
+        sm.append(ang[0] + sum(cum[g0:g1]) / float(g1 - g0))
+    sm[0] = ang[0] + cum[0]
+    th0, m0 = ang[0], (a[0] + b[0]) * 0.5
     turned = 0.0
     steady = []
     for f in range(n):
-        al = th0 - sm[f]
+        # turn = False (default since Jan 1 2027, user's call): the clip keeps its own directions, only the pair's
+        # midpoint is held in place; the fatality camera frames the move, and any turning here spun bodies mid-move
+        al = th0 - sm[f] if turn else 0.0
         al = math.atan2(math.sin(al), math.cos(al))
         turned = max(turned, abs(al))
         ca, sa = math.cos(al), math.sin(al)
@@ -1171,7 +1225,7 @@ def apply(a):
     perf, nf = retarget_clip(skel, main_ssf, tmpl_rec)
     # the victim's animation
     if vskel is not None:
-        vrec, _ = retarget_clip(vskel, main_ssf, tmpl_rec)
+        vrec, _ = retarget_clip(vskel, main_ssf, tmpl_rec, opponent=True)
         vrec = delay(vrec, 0, nf + 600)          # held long after: the victim stays where the move left it
         lead = 0
         print("  performer and victim: %d frames (paired clip)" % nf)
@@ -1260,6 +1314,7 @@ def apply(a):
             raise SystemExit("%s already has 22 sections (the game's limit) and no copy of fat_anims_spinerip.sec to replace" % f_)
         k, m = add_special.main_module(d)
         code = script(nf - 1, music_id, () if cam_anim else shots(a.camera, lead), free_height=bool(a.paired), place=place,
+                      heights=(root_y0(vrec), root_y0(perf)) if place else None,
                       gore=[(min(fr, nf - 2), t, w) for fr, t, w in gore])
         fn = m.func_index("%s_fatality" % x)
         if fn:                      # a new version of our own function: in its old place if it fits, else appended
@@ -1293,10 +1348,11 @@ def apply(a):
     # roster: input, music
     if a.input:
         dirs = " ".join(a.input.replace(",", " ").split())
-        new = "fatality = %s %d %s window=50" % (a.button or "x", a.slot, dirs)
-        idx = [j for j, l in enumerate(lines) if l.startswith("fatality") and l.split()[3:4] == [str(a.slot)]]
-        if idx:
-            lines[idx[0]] = new
+        key, n = _fat_key(a.slot)
+        new = "%s = %s %d %s window=50" % (key, a.button or "x", n, dirs)
+        j = _fat_line(lines, a.slot)
+        if j is not None:
+            lines[j] = new
         else:
             lines.insert(next(j for j, l in enumerate(lines) if l.startswith("name")) + 1, new)
     lines = _drop_music(lines, a.slot)

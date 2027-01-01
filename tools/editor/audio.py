@@ -323,11 +323,34 @@ def used_sound_ids(game):
     return ids
 
 
+# sound ids the importers give out (the disc imports may come after an editor fighter was made, so these are
+# never used for editor / Kreate-A-Fighter fighters even when that import isn't installed yet):
+RESERVED = (
+    (0x2000, 0x2400),   # Deadly Alliance Scorpion, Sub-Zero, Kenshi, Bo' Rai Cho (0x100 each)
+    (0x2400, 0x2800),   # Armageddon arena scripts (0x20 per arena)
+    (0x3000, 0x5C00),   # Armageddon fighters (0x200 each)
+    (0x5C00, 0x6000),   # Armageddon arena cut-scene sounds (0x20 per arena)
+    (0x6000, 0x6B00),   # Deception's built-in Deadly Alliance fighters, ids 30-40 (0x100 each)
+    (0x6C00, 0x6F00),   # Khameleon, Blaze (boss), Chameleon
+    (0x7000, 0x7E00),   # announcer calls, GameCube bosses, Deadly Alliance imports (0x100 each)
+    (0x8000, 0x10000),  # Armageddon fighters from no 22 (0x200 each, Dec 31)
+)
+
+
+def reserved(sid):
+    return any(a <= sid < b for a, b in RESERVED)
+
+
+def free_blocks(used, size=0x80):
+    """sound-id blocks of `size` no installed mod and no importer range uses"""
+    return [b for b in range(0x2000, 0x8000, size)
+            if not any(i in used or reserved(i) for i in range(b, b + size))]
+
+
 def free_block(game, size=0x80):
-    used = used_sound_ids(game)
-    for b in list(range(0x2000, 0x7000, size)) + list(range(0x7200, 0x8000, size)):
-        if not any(i in used for i in range(b, b + size)):
-            return b
+    blocks = free_blocks(used_sound_ids(game), size)
+    if blocks:
+        return blocks[0]
     raise AudioError("no free block of sound ids left")
 
 
@@ -395,7 +418,7 @@ class EditAudio:
                 if cur is not None:
                     self.info["audio"][key + "_orig"] = cur
                 taken = used_numbers(self.game, bank, rkey)
-                own = next(n for n in range(64, 255) if n not in taken)
+                own = next(n for n in range(64, 200) if n not in taken)   # 200+: Armageddon fighters from no 32
                 self.info["audio"][key] = own
             self._copy(path, bank, own, self.stem)
             self.mod.roster.remove(rkey)

@@ -119,7 +119,7 @@ def apply(a, ent):
     if paired:
         vskel, place = CF.paired_skels(skel, a.anim, a.clip, a.paired, a.names, main_ssf, a.distance)
         perf, nf = CF.retarget_clip(skel, main_ssf, tmpl_rec)
-        vrec, nv = CF.retarget_clip(vskel, main_ssf, tmpl_rec)
+        vrec, nv = CF.retarget_clip(vskel, main_ssf, tmpl_rec, opponent=True)
         vrec = RH.hold_to(vrec, nv + 30)
         hits = CG.impacts(vskel)
         print("  performer %d frames, opponent %d frames; the opponent hits the floor at %s" % (nf, nv, hits or "-"))

@@ -537,7 +537,10 @@ def mod_of(game, f):
     for root in ("mods", fighters.KFIGHTERS):
         rel = os.path.relpath(f.main, os.path.join(game, root)).replace("\\", "/")
         if not (rel.startswith("..") or os.path.isabs(rel)):
-            return rel.split("/")[0]
+            parts = rel.split("/")
+            if root == "mods" and len(parts) > 2 and not os.path.isfile(os.path.join(game, root, parts[0], "mod.ini")):
+                return parts[1]                  # mods/<group>/<id>
+            return parts[0]
     return None
 
 

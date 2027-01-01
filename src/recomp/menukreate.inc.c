@@ -483,6 +483,101 @@ static int kr_patch_fatpractice(void)
 }
 
 
+/* ---- PLAYER VS CPU: a 5th row in the KOMBAT submenu (after kr_patch_fatpractice, before kr_patch_cheats) ----
+ * Same recipe as FATALITY PRACTICE one row lower: the KOMBAT opener sets row 5's texts and shows it, row 5's A / focus
+ * events become copies of row 3's (PRACTICE) with the mode VC_MODE (vscpu.inc.c) and its own description. The GAME
+ * OPTIONS patch later mutes the OPTIONS branch of the copied A event and gives row 5 its own one (CONTROLLER). */
+#define VC_MODE 0x1Cu
+static int kr_row_texts(u32 row, u32 *t);
+#define CC_MODE 0x1Du        /* CPU VS CPU (vscpu.inc.c): the same recipe one row lower again */
+static int kr_patch_krow(const char *above, const char *name, const char *desc, u32 mode)
+{
+    int i_fat = kr_str_idx(above), i_pr = kr_str_idx("arcade_submenu_PRACTICE");
+    int i_b1 = kr_str_idx("button1_text"), i_ft = kr_str_idx("fatpractice_text");
+    if (i_fat < 0 || i_pr < 0 || i_b1 < 0 || i_ft < 0) return 1;
+    u32 open = 0, node_open = 0, at_open = 0, w_ar = 0, t4[3], t3[3], n4 = 0, n3 = 0, last = 0;
+    u32 stack[256], sp = 0;
+    stack[sp++] = KW(0x0C);
+    while (sp && !open) {
+        u32 o = stack[--sp], t = KW(o);
+        if (t != KR_TAG_OBJ && t != KR_TAG_GROP) continue;
+        for (u32 e = 0; e < kr_ev_n(o) && e < KR_MAX && !open; e++) {
+            u32 k = kr_ev(o, e);
+            n4 = n3 = 0;
+            for (u32 j = 0; j < KW(k + 4) && j < KR_MAX; j++) {
+                u32 ty, v = kr_act_prop(k, j, 1, &ty), ty0, tg = kr_act_prop(k, j, 0, &ty0);
+                if (KW(k + 16 + 16 * j) != 0x2AFAu || ty != 4 || ty0 != 5) continue;
+                if (v == (u32)i_fat && n4 < 3) { t4[n4++] = tg; last = j; w_ar = KW(k + 20 + 16 * j); }
+                if (v == (u32)i_pr && n3 < 3) t3[n3++] = tg;
+            }
+            if (n4 == 3 && n3 == 3) { open = k; node_open = o; at_open = e; }
+        }
+        u32 l = KW(o + 0x18), n = l ? KW(l) : 0;
+        for (u32 i = 0; i < n && i < KR_MAX && sp < 256; i++) stack[sp++] = KW(l + 4 + 4 * i);
+    }
+    if (!open) return 2;
+    u32 row3 = kr_row_of(t3[0]), row4 = kr_row_of(t4[0]), path[24];
+    if (!row3 || !row4) return 3;
+    int d = kr_path_to(KW(0x0C), row4, path, 0);
+    if (d < 2) return 4;
+    u32 lst = KW(path[d - 2] + 0x18), nr = lst ? KW(lst) : 0, at = 0;
+    while (at < nr && KW(lst + 4 + 4 * at) != row4) at++;
+    if (at + 1 >= nr) return 5;
+    u32 row5 = KW(lst + 4 + 4 * (at + 1)), t5[3];
+    if (!kr_row_texts(row5, t5)) return 6;
+    u32 at3d, at3t, at5d = 0, at5t = 0;
+    u32 d3 = kr_ev_with(row3, 0x3F2u, 0x1389u, &at3d), x3 = kr_ev_with(row3, 0x3ECu, 0x2AF9u, &at3t);
+    u32 d5 = kr_ev_with(row5, 0x3F2u, 0x1389u, &at5d), x5 = kr_ev_with(row5, 0x3ECu, 0x2AF9u, &at5t);
+    if (!d3 || !x3) return 7;
+
+    u32 i_vc = kr_add_name(name), i_vt = kr_add_name(desc);
+    u32 n = KW(open + 4), op2 = kr_ev_clone(open, 3);
+    if (!op2 || g_kr_fail) return 8;
+    memmove(g_kr_b + op2 + 12 + 16 * (last + 4), g_kr_b + op2 + 12 + 16 * (last + 1), 16 * (n - last - 1));
+    for (u32 i = 0; i < 3; i++) {
+        u32 a = op2 + 12 + 16 * (last + 1 + i), pl = kr_props_copy(KW(open + 24 + 16 * last));
+        if (!pl) return 9;
+        memcpy(g_kr_b + a, g_kr_b + open + 12 + 16 * last, 12);
+        KW(a + 12) = pl;
+        KW(KW(pl + 4) + 4) = t5[i];
+        KW(KW(pl + 8) + 4) = i_vc;
+    }
+    KW(op2 + 4) = n + 3;
+    {
+        u32 ins = last + 1;
+        for (u32 j = 0; j < n + 3; j++) {
+            u32 w = KW(op2 + 20 + 16 * j), first = w & 0xFFFFu, cnt = w >> 16;
+            if (first >= ins) first += 3;
+            else if (cnt && first + cnt >= ins) cnt += 3;
+            KW(op2 + 20 + 16 * j) = (cnt << 16) | first;
+        }
+        if ((w_ar & 0xFFFFu) >= ins) w_ar += 3;
+    }
+    int shown = 0;
+    for (u32 j = 0; j < KW(op2 + 4); j++) {
+        u32 a = KW(op2 + 16 + 16 * j), ty, v = kr_act_prop(op2, j, 0, &ty);
+        if ((a == 0x3F0u || a == 0x403u) && KW(op2 + 20 + 16 * j) == w_ar && ty == 5 && v == row5) {
+            u32 pp = KW(op2 + 24 + 16 * j) = kr_props_copy(KW(op2 + 24 + 16 * j));
+            if (pp && KW(pp) >= 2) { KW(KW(pp + 8) + 4) = 1; shown++; }
+        }
+    }
+    if (getenv("MKD_DBG_MENU")) printf("[vscpu] rows %x %x %x, d5 %x x5 %x, shown %d\n", row3, row4, row5, d5, x5, shown);
+    if (!shown) return 10;
+    const u32 mmode[][2] = { { 0x0B, mode }, { 0x0F, 0x0E } };
+    u32 dc = kr_ev_clone(d3, 0), xc = kr_ev_clone(x3, 0);
+    if (!dc || !xc) return 11;
+    kr_ev_own_props(dc); kr_ev_own_props(xc);
+    if (g_kr_fail) return 12;
+    kr_ev_map(dc, 0x1389u, 1, mmode, 2);
+    const u32 mtxt[][2] = { { (u32)i_b1, i_vt } };
+    kr_ev_map(xc, 0x2AFAu, 4, mtxt, 1);
+    if (g_kr_fail) return 13;
+    KW(KW(node_open + 0x10) + 4 + 4 * at_open) = op2;
+    if (d5) KW(KW(row5 + 0x10) + 4 + 4 * at5d) = dc; else kr_list_add(row5 + 0x10, kr_ev_n(row5), dc);
+    if (x5) KW(KW(row5 + 0x10) + 4 + 4 * at5t) = xc; else kr_list_add(row5 + 0x10, kr_ev_n(row5), xc);
+    return g_kr_fail ? 14 : 0;
+}
+
 /* ---- QUIT: a last row under GAME OPTIONS. A copy of the KONQUEST row placed one row below GAME OPTIONS; its A event
  * is the game's menu action 0x235A (once the Area 51 demo, 0x14C200: replaced by qm_entry_stub) with a property 'QUIT',
  * so the menu stays and the game's own popup (common/c_generic_popup, FUN_000E0670's calls) asks; YES ends mkd_recomp
@@ -613,8 +708,31 @@ static void qm_open(void)
     g_qm_on = 1; g_qm_t = 0;
     printf("[quit] asking (popup type %d)\n", type);
 }
+/* who paused: the pause menu object (0x15ADE0, the one the move list builder 0x11220 reads) points at the pausing
+ * player's fighter (+8 -> +0x58); matched against the two fighters (0x62101C / 0x621088) */
+static int btn_ptr_ok(u32 a) { return (a >= 0x00010000u && a < 0x00660000u) || (a >= 0x01000000u && a < 0x08000000u); }
+static void btn_pause_tick(void)
+{
+    if (!g_bridge) return;
+    u32 f1 = CYU(0x0062101Cu), f2 = CYU(0x00621088u), port = 0xFFFFFFFFu;
+    if (f1 && f2) {
+        u32 menu = ((u32 (*)(void))0x0015ADE0u)();
+        if (btn_ptr_ok(menu)) {
+            u32 m8 = CYU(menu + 8u);
+            if (btn_ptr_ok(m8)) {
+                u32 f = CYU(m8 + 0x58u);
+                if (f && f == f1) port = 0; else if (f && f == f2) port = 1;
+            }
+        }
+    }
+    { static int dbg = -1; if (dbg < 0) dbg = getenv("MKD_DBG_PAUSE") != 0;
+      if (dbg && g_bridge->frame_seq % 30u == 0u) printf("[pause] port %d\n", (int)port); }
+    if (port != g_bridge->btn_pause_port && port != 0xFFFFFFFFu) printf("[buttons] paused by player %u\n", port + 1u);
+    g_bridge->btn_pause_port = port;
+}
 static void qm_tick(void)
 {
+    btn_pause_tick();
     if (!g_qm_on || ++g_qm_t < 10) return;                   /* the A that chose the row must not answer */
     if (qm_pressed(6)) {
         ((void (*)(void))0x000E0410u)();
@@ -764,10 +882,10 @@ static int kr_patch_cheats(void)
     if (d < 2) return 4;
     u32 lst = KW(path[d - 2] + 0x18), nr = lst ? KW(lst) : 0, at = 0;
     while (at < nr && KW(lst + 4 + 4 * at) != row4) at++;
-    if (at < 1 || at + 3 >= nr) return 5;
+    if (at < 1 || at + 4 >= nr) return 5;
     u32 row3 = KW(lst + 4 + 4 * (at - 1)), row5 = KW(lst + 4 + 4 * (at + 1)), row6 = KW(lst + 4 + 4 * (at + 2)),
-        row7 = KW(lst + 4 + 4 * (at + 3)), t5[3], t6[3], t7[3];
-    if (!kr_row_texts(row5, t5) || !kr_row_texts(row6, t6) || !kr_row_texts(row7, t7)) return 6;
+        row7 = KW(lst + 4 + 4 * (at + 3)), row8 = KW(lst + 4 + 4 * (at + 4)), t5[3], t6[3], t7[3], t8[3];
+    if (!kr_row_texts(row5, t5) || !kr_row_texts(row6, t6) || !kr_row_texts(row7, t7) || !kr_row_texts(row8, t8)) return 6;
     u32 a4 = 0, e4 = kr_ev_with(row4, 0x3F2u, 0x2AF8u, &a4);
     if (!e4) return 7;
 
@@ -777,7 +895,7 @@ static int kr_patch_cheats(void)
     u32 n = KW(open + 4), op2 = kr_ev_clone(open, NI);
     if (!op2 || g_kr_fail) return 8;
     memmove(g_kr_b + op2 + 12 + 16 * (last + 1 + NI), g_kr_b + op2 + 12 + 16 * (last + 1), 16 * (n - last - 1));
-    for (u32 i = 0; i < NI; i++) {                               /* rows 5, 6, 7: CONTROLLER, CHEATS, EXTRAS */
+    for (u32 i = 0; i < NI; i++) {                               /* rows 5-7: CONTROLLER, CHEATS, EXTRAS */
         u32 a = op2 + 12 + 16 * (last + 1 + i), pl = kr_props_copy(KW(open + 24 + 16 * last));
         if (!pl) return 9;
         memcpy(g_kr_b + a, g_kr_b + open + 12 + 16 * last, 12);
@@ -796,7 +914,7 @@ static int kr_patch_cheats(void)
         }
         if ((w_ctl & 0xFFFFu) >= ins) w_ctl += NI;
     }
-    int shown5 = 0, shown6 = 0, shown7 = 0, retext = 0;
+    int shown5 = 0, shown6 = 0, shown7 = 0, shown8 = 0, retext = 0;
     for (u32 j = 0; j < KW(op2 + 4); j++) {
         u32 a = KW(op2 + 16 + 16 * j), ty, v = kr_act_prop(op2, j, 0, &ty), ty1, v1 = kr_act_prop(op2, j, 1, &ty1);
         if (KW(op2 + 20 + 16 * j) != w_ctl) continue;
@@ -811,9 +929,11 @@ static int kr_patch_cheats(void)
         }
     }
     if (getenv("MKD_DBG_MENU"))
-        printf("[cheats] rows %x %x %x %x %x, w_ctl %x, shown %d %d %d, texts changed %d\n", row3, row4, row5, row6, row7, w_ctl, shown5, shown6, shown7, retext);
+        printf("[cheats] rows %x %x %x %x %x %x, w_ctl %x, shown %d %d %d %d, texts changed %d\n", row3, row4, row5, row6, row7, row8, w_ctl, shown5, shown6, shown7, shown8, retext);
+    (void)shown8; (void)row8;
     if (!shown5 || !shown6 || !shown7 || retext != 6) return 10;
-    /* A events for the OPTIONS state */
+    /* A events for the OPTIONS state (the CONTROLLER screen gets the PLAYER 1 / PLAYER 2 / BUTTON ICONS panel of
+     * ctlpanel in cheatmenu.inc.c) */
     u32 ev3 = kr_opt_event(e4, DS_PAGE, 0xFu), ev4 = kr_opt_event(e4, 0x387u, 0xFu),
         ev5 = kr_opt_event(e4, 0x388u, 0xEu), ev6 = kr_opt_event(e4, CH_PAGE, 0xFu), ev7 = kr_opt_event(e4, EX_PAGE, 0xFu);
     if (!ev3 || !ev4 || !ev5 || !ev6 || !ev7) return 11;
@@ -1026,24 +1146,29 @@ static int ch_patch_options(int page)
     g_kr_fail = 0;
     int i_title = kr_str_idx("option_submenu_gameOpts");
     if (i_title < 0) return 1;
-    const int disp = page == 2, extra = page == 3;
-    const u32 nrow = 3u;
-    u32 var[3] = { disp ? DS_ASPECT : CH_UNLOCK, disp ? DS_RES : CH_AUTOF, disp ? DS_MODE : CH_NPCS },
-        lst[3] = { disp ? DS_LIST_ASPECT : CH_LIST, disp ? DS_LIST_RES : CH_LIST, disp ? DS_LIST_MODE : CH_LIST };
-    const char *names[3] = { disp ? "DISP_ASPECT" : "CHEAT_UNLOCK", disp ? "DISP_RES" : "CHEAT_AUTOFAT", disp ? "DISP_MODE" : "CHEAT_NPCS" };
+    const int disp = page == 2, extra = page == 3, ctl = page == 4;
+    const u32 nrow = page == 1 ? 4u : 3u;                        /* CHEATS has a 4th row: FPS DISPLAY */
+    u32 var[4] = { disp ? DS_ASPECT : CH_UNLOCK, disp ? DS_RES : CH_AUTOF, disp ? DS_MODE : CH_NPCS, CH_FPS },
+        lst[4] = { disp ? DS_LIST_ASPECT : CH_LIST, disp ? DS_LIST_RES : CH_LIST, disp ? DS_LIST_MODE : CH_LIST, CH_LIST_OO };
+    const char *names[4] = { disp ? "DISP_ASPECT" : "CHEAT_UNLOCK", disp ? "DISP_RES" : "CHEAT_AUTOFAT", disp ? "DISP_MODE" : "CHEAT_NPCS", "CHEAT_FPS" };
     if (extra) {                                                 /* EXTRAS: three OFF / ON launcher settings */
         var[0] = EX_DUMPTEX; var[1] = EX_SKIP; var[2] = EX_LOGSND;
         lst[0] = lst[1] = lst[2] = CH_LIST_OO;
         names[0] = "EXTRA_DUMPTEX"; names[1] = "EXTRA_SKIP"; names[2] = "EXTRA_LOGSND";
     }
-    u32 rows[3], ls[3], hide[9], nh = 0;
+    if (ctl) {                                                   /* CONTROLLER SLOTS: the device of player 1 / 2, button icons */
+        var[0] = CT_P1; var[1] = CT_P2; var[2] = CT_BTN;
+        lst[0] = lst[1] = CT_LIST; lst[2] = CT_BTN_LIST;
+        names[0] = "CTL_P1"; names[1] = "CTL_P2"; names[2] = "CTL_BTN";
+    }
+    u32 rows[4], ls[4], hide[9], nh = 0;
     for (u32 i = 0; i < 8; i++) {
         u32 l, r = kr_list_row(0x332Cu + i, &l);
         if (!r) return 2;
         if (i < nrow) { rows[i] = r; ls[i] = l; } else hide[nh++] = r;
     }
     { u32 r = kr_list_row(CH_FATLIST, 0); if (r) hide[nh++] = r; }   /* GAMEPLAY's added row */
-    u32 i_ch = kr_add_name(disp ? "option_submenu_display" : extra ? "option_submenu_extras" : "option_submenu_cheats"), nm[3];
+    u32 i_ch = kr_add_name(disp ? "option_submenu_display" : extra ? "option_submenu_extras" : ctl ? "CTL_TITLE" : "option_submenu_cheats"), nm[4];
     for (u32 r = 0; r < nrow; r++) nm[r] = kr_add_name(names[r]);
     if (g_kr_fail) return 4;
     /* the rows: our variables, our names, up / down round the rows */
@@ -1248,6 +1373,50 @@ static int fc_patch_pause(void)
     return g_kr_fail ? 18 : 0;
 }
 
+/* PLAYER VS CPU (vscpu.inc.c): the "2" by player 2's cursor reads CPU (shim_kr_strings); its text object is made
+ * smaller so the word fits the badge dot. b = the select screen (SXBX), nodes as in tools/menu/sset.py. */
+static const float g_vc_dx = 17.0f, g_vc_dy = 3.0f; /* measured on screen: centres "CPU" on the dot */
+static u32 vc_shrink_node(u8 *b, u32 sz, u32 o, u32 num, int depth)
+{
+    if (o + 0x20 > sz || depth > 40) return 0;
+    u32 cnt = 0, tag = *(u32 *)(b + o);
+    if (tag != 0x4F424A20u && tag != 0x47524F50u) return 0;         /* 'OBJ ' / 'GROP' */
+    u32 c = *(u32 *)(b + o + 0x18);
+    if (!c || c + 4 > sz) return 0;
+    u32 nc = *(u32 *)(b + c);
+    for (u32 i = 0; i < nc && c + 8 + 4 * i <= sz; i++) {
+        u32 k = *(u32 *)(b + c + 4 + 4 * i);
+        if (k + 0x30 > sz) continue;
+        if (tag == 0x4F424A20u && *(u32 *)(b + k) == 0x47524F50u) { /* OBJ -> GROP -> TEXT 'NUM_02' */
+            u32 gc = *(u32 *)(b + k + 0x18), xf = *(u32 *)(b + o + 0x14);
+            if (gc && gc + 8 <= sz && *(u32 *)(b + gc) == 1u) {
+                u32 t = *(u32 *)(b + gc + 4);
+                if (t + 0x30 <= sz && *(u32 *)(b + t) == 0x54455854u && *(u32 *)(b + t + 16) == num && xf && xf + 80 <= sz) {
+                    float *x = (float *)(b + xf);
+                    x[3] *= 0.5f; x[4] *= 0.5f;          /* scale */
+                    x[6] += g_vc_dx;
+                    x[7] += g_vc_dy;
+                    cnt++;
+                    continue;
+                }
+            }
+        }
+        cnt += vc_shrink_node(b, sz, k, num, depth + 1);
+    }
+    return cnt;
+}
+static u32 vc_shrink_num(u8 *b, u32 sz, const char *label)
+{
+    if (sz < 0x20 || *(u32 *)b != 0x53584258u) return 0;
+    u32 root = *(u32 *)(b + 0xC), st = *(u32 *)(b + 0x14), num = 0xFFFFFFFFu;
+    if (st + 4 > sz) return 0;
+    for (u32 i = 0, n = *(u32 *)(b + st); i < n && st + 8 + 4 * i <= sz; i++) {
+        u32 so = *(u32 *)(b + st + 4 + 4 * i);
+        if (so && so + 7 <= sz && !memcmp(b + so, label, 7)) { num = i; break; }
+    }
+    return num == 0xFFFFFFFFu ? 0 : vc_shrink_node(b, sz, root, num, 0);
+}
+
 static u32 shim_kr_screen(u32 grp, u32 sec, const char *name, u32 *len)
 {
     u32 p = ((kr_item_fn)0x00023B30u)(grp, sec, name, len), n = len ? *len : 0;
@@ -1264,6 +1433,31 @@ static u32 shim_kr_screen(u32 grp, u32 sec, const char *name, u32 *len)
         if (nm && nm < n && !strcmp((const char *)p + nm, "pause_main_xboxLive")) pm = ((const u32 *)(p + h[2]))[i];
         if (nm && nm < n && !strcmp((const char *)p + nm, "m_mode_select")) at = ((const u32 *)(p + h[2]))[i];
         if (nm && nm < n && !strcmp((const char *)p + nm, "op_options")) op = ((const u32 *)(p + h[2]))[i];
+    }
+    if (g_vc_on) {                                                  /* PLAYER VS CPU: smaller "CPU" on the select screens */
+        int sel = 0;
+        for (u32 i = 0; i < h[4]; i++) {
+            u32 nm = h[5 + i];
+            if (nm && nm < n && !strcmp((const char *)p + nm, "p_select")) sel = 1;
+        }
+        if (sel) {
+            static u8 *buf; static u32 cap;
+            if (!buf || cap < n) { cap = n; buf = game_alloc(cap, 32u); if (!buf) { cap = 0; return p; } }
+            memcpy(buf, (const void *)p, n);
+            u32 k = 0;
+            for (u32 i = 0; i < h[4]; i++) {
+                u32 ps = ((const u32 *)(p + h[2]))[i], pe = n;
+                if (!ps || ps >= n) continue;
+                for (u32 j = 0; j < h[4]; j++) {
+                    u32 q = ((const u32 *)(p + h[2]))[j];
+                    if (q > ps && q < pe) pe = q;
+                }
+                k += vc_shrink_num(buf + ps, pe - ps, "NUM_02");
+                if (g_cc_on) k += vc_shrink_num(buf + ps, pe - ps, "NUM_01");
+            }
+            printf("[vscpu] select screens: %u CPU labels made smaller\n", k);
+            if (k) return (u32)buf;
+        }
     }
     if (pm && pm < n && *(const u32 *)(p + pm) == 0x53584258u) {   /* pause menu: + FREE CAMERA */
         static u8 *buf; static u32 cap;
@@ -1300,14 +1494,14 @@ static u32 shim_kr_screen(u32 grp, u32 sec, const char *name, u32 *len)
         }
         int r = ch_patch_options(g_ch_page);
         if (r) printf("[cheats] page %d not made (%d)\n", g_ch_page, r);
-        else printf("[cheats] options screen opens as the %s page\n", g_ch_page == 2 ? "DISPLAY" : g_ch_page == 3 ? "EXTRAS" : "CHEATS");
+        else printf("[cheats] options screen opens as the %s page\n", g_ch_page == 2 ? "DISPLAY" : g_ch_page == 3 ? "EXTRAS" : g_ch_page == 4 ? "CONTROLLER" : "CHEATS");
         if (r) return p;
         if (len) *len = op + g_kr_top;
         return (u32)buf;
     }
     if (!at || at >= n || *(const u32 *)(p + at) != 0x53584258u) return p;
-    if (!g_kr_buf || g_kr_cap < n + 0x8000u) {
-        g_kr_cap = n + 0x8000u;
+    if (!g_kr_buf || g_kr_cap < n + 0x10000u) {
+        g_kr_cap = n + 0x10000u;
         g_kr_buf = game_alloc(g_kr_cap, 32u);
         if (!g_kr_buf) { g_kr_cap = 0; return p; }
     }
@@ -1322,6 +1516,16 @@ static u32 shim_kr_screen(u32 grp, u32 sec, const char *name, u32 *len)
     r = kr_patch_fatpractice();                                  /* the original nodes change only in its last step */
     printf(r ? "[fatpractice] KOMBAT submenu row not added (%d)\n" : "[fatpractice] KOMBAT submenu row added\n", r);
     g_kr_fail = 0;
+    if (!r) {
+        r = kr_patch_krow("arcade_submenu_FATALITY", "arcade_submenu_VSCPU", "vscpu_text", VC_MODE);
+        printf(r ? "[vscpu] KOMBAT submenu row not added (%d)\n" : "[vscpu] KOMBAT submenu row added\n", r);
+        g_kr_fail = 0;
+        if (!r) {
+            r = kr_patch_krow("arcade_submenu_VSCPU", "arcade_submenu_CVC", "cvc_text", CC_MODE);
+            printf(r ? "[vscpu] CPU VS CPU row not added (%d)\n" : "[vscpu] CPU VS CPU row added\n", r);
+            g_kr_fail = 0;
+        }
+    }
     r = kr_patch_quit();
     printf(r ? "[quit] main menu row not added (%d)\n" : "[quit] main menu row added\n", r);
     g_kr_fail = 0;
@@ -1353,11 +1557,14 @@ static u32 shim_kr_strings(u32 grp, u32 sec, const char *name, u32 *len)
 {
     u32 p = ((kr_item_fn)0x00023B30u)(grp, sec, name, len), n = len ? *len : 0;
     const char *s = (const char *)p;
+    if (getenv("MKD_DBG_VSCPU")) printf("[vscpu] strings lookup %x %x %s len %u\n", grp, sec, name ? name : "-", n);
     if (!p || n < 64) return p;
     /* the main menu's texts (have konquest) or the options screens' (have DEATH_TRAPS); each gets its own copy */
-    static const char *keys[3] = { "/konquest/", "/DEATH_TRAPS/", "/FRIENDS_LIST/" };
-    static u8 *bufs[3]; static u32 caps[3];
-    for (int f = 0; f < 3; f++) {
+    /* 4th: the select screen's "2" by player 2's cursor says CPU in PLAYER VS CPU (vscpu.inc.c) */
+    static const char *keys[4] = { "/konquest/", "/DEATH_TRAPS/", "/FRIENDS_LIST/", "/NUM_02/" };   /* + NUM_01 in CPU VS CPU */
+    static u8 *bufs[4]; static u32 caps[4];
+    for (int f = 0; f < 4; f++) {
+        if (f == 3 && !g_vc_on) continue;
         u32 kl = str_len_u(keys[f]), i = 0, b;
         while (i + kl < n && strncmp(s + i, keys[f], kl)) i++;
         if (i + kl >= n) continue;
@@ -1377,10 +1584,39 @@ static u32 shim_kr_strings(u32 grp, u32 sec, const char *name, u32 *len)
                         kr_unlocked() ? "Kreate a custom fighter" : "To use Kreate-A-Fighter import assets from Armageddon");
             o = kr_line(o, s + b, ln, "arcade_submenu_FATALITY", "FATALITY PRACTICE");
             o = kr_line(o, s + b, ln, "fatpractice_text", "Practice a fighter's fatalities");
+            o = kr_line(o, s + b, ln, "arcade_submenu_VSCPU", "PLAYER VS CPU");
+            o = kr_line(o, s + b, ln, "vscpu_text", "Pick your fighter, the computer's and the arena");
+            o = kr_line(o, s + b, ln, "arcade_submenu_CVC", "CPU VS CPU");
+            o = kr_line(o, s + b, ln, "cvc_text", "Pick two fighters and watch them fight");
             o = kr_line(o, s + b, ln, "quit", "QUIT");
             o = kr_line(o, s + b, ln, "quit_text", "Close the game");
         } else if (f == 2) {
             o = kr_line(o, s + b, ln, "FREE_CAMERA", "FREE CAMERA");
+        } else if (f == 3) {                  /* every language's NUM_02 line is replaced (an extra line is not used) */
+            u32 r = b, cnt = 0;
+            while (r < n) {
+                u32 e = r;
+                while (e < n && s[e] != '\n') e++;
+                if (e < n) e++;
+                u32 k = r;
+                while (k + kl <= e && strncmp(s + k, keys[f], kl)) k++;
+                u32 k1 = r;
+                while (g_cc_on && k1 + 8u <= e && strncmp(s + k1, "/NUM_01/", 8)) k1++;
+                if (k + kl <= e && !strncmp(s + r, "Strings/", 8) && k + 1 - r <= 64) {
+                    o = kr_line(o, s + r, k + 1 - r, "NUM_02", "CPU");
+                    cnt++;
+                } else if (g_cc_on && k1 + 8u <= e && !strncmp(s + r, "Strings/", 8) && k1 + 1 - r <= 64) {
+                    o = kr_line(o, s + r, k1 + 1 - r, "NUM_01", "CPU");
+                    cnt++;
+                } else {
+                    memcpy(g_kr_str + o, s + r, e - r);
+                    o += e - r;
+                }
+                r = e;
+            }
+            printf("[vscpu] select screen strings: NUM_02 = CPU (%u lines)\n", cnt);
+            *len = o;
+            return (u32)g_kr_str;
         } else {
             o = kr_line(o, s + b, ln, "DISP_ASPECT", "ASPECT RATIO");
             o = kr_line(o, s + b, ln, "DISP_RES", "RESOLUTION");
@@ -1389,10 +1625,15 @@ static u32 shim_kr_strings(u32 grp, u32 sec, const char *name, u32 *len)
             o = kr_line(o, s + b, ln, "CHEAT_NPCS", "UNLOCK NPCS");
             o = kr_line(o, s + b, ln, "FATALITY_MENU", "FATALITIES MENU");
             o = kr_line(o, s + b, ln, "CHEAT_AUTOFAT", "AUTO FATALITIES");
+            o = kr_line(o, s + b, ln, "CHEAT_FPS", "FPS DISPLAY");
         }
         o = kr_line(o, s + b, ln, "option_submenu_cheats", "CHEATS");
         o = kr_line(o, s + b, ln, "option_submenu_display", "DISPLAY");
         o = kr_line(o, s + b, ln, "option_submenu_extras", "EXTRAS");
+        o = kr_line(o, s + b, ln, "CTL_TITLE", "CONTROLLER");
+        o = kr_line(o, s + b, ln, "CTL_P1", "PLAYER 1");
+        o = kr_line(o, s + b, ln, "CTL_P2", "PLAYER 2");
+        o = kr_line(o, s + b, ln, "CTL_BTN", "BUTTON ICONS");
         o = kr_line(o, s + b, ln, "EXTRA_DUMPTEX", "DUMP TEXTURES");
         o = kr_line(o, s + b, ln, "EXTRA_SKIP", "SKIP INTRO");
         o = kr_line(o, s + b, ln, "EXTRA_LOGSND", "LOG SOUNDS");

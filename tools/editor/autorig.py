@@ -502,6 +502,10 @@ def skin_lengths(model, body, fitted, log=print):
         i = next((k for k, n in enumerate(body.nodes) if n[0] & 0xFFFF == hid), None)
         if p is not None and i is not None:
             mapped[i] = p
+    # finger bones: the model's own knuckles / finger joints (same finger, same place along it; finger_chains), so a
+    # curled hand bends the model's fingers where they really bend (a test model: knuckles 6 cm past the base's)
+    fing = finger_targets(model, body, fitted, ch)
+    mapped.update(fing)
     # aim each leg at the model's own ankle (turn the thigh's subtree about the hip), as fit() does for arms
     fitted = dict(fitted)
     for hip, ankle in ((0x1001, 0x1007), (0x1002, 0x1008)):
@@ -520,7 +524,7 @@ def skin_lengths(model, body, fitted, log=print):
     ratio = {}
     limb = {0x1014, 0x1018, 0x1015, 0x1019, 0x1004, 0x1007, 0x100A, 0x1005, 0x1008, 0x100B}
     for i in mapped:
-        if body.nodes[i][0] & 0xFFFF not in limb:
+        if body.nodes[i][0] & 0xFFFF not in limb and i not in fing:
             continue                                 # chain roots (shoulders, hips) stay where the fit put them
         a = par[i]
         while a >= 0 and a not in mapped:
@@ -545,7 +549,7 @@ def skin_lengths(model, body, fitted, log=print):
         off = tuple(fitted[i][1][k] - fitted[p][1][k] for k in range(3))
         out[i] = (fitted[i][0], tuple(out[p][1][k] + off[k] * r for k in range(3)))
     n = sum(1 for r in ratio.values() if abs(r - 1) > 0.01)
-    log("bone lengths: %d bones stretched to the model's own joints" % n)
+    log("bone lengths: %d bones stretched to the model's own joints (%d finger bones placed on its fingers)" % (n, len(fing)))
     return out
 
 
@@ -556,6 +560,72 @@ def _depth(par, i):
     return d
 
 
+FINGER_ORDER = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def finger_chains(body, fitted, ch, hand):
+    """the base skeleton's finger chains of a hand, in the order thumb, index, middle, ring, pinky, or None.
+    Thumb = the chain starting nearest the wrist; the others by the distance of their first bone from the thumb's
+    (the index finger is next to the thumb). Each chain = node indices from the knuckle to the tip."""
+    roots = ch.get(hand, [])
+    chains = []
+    for r in roots:
+        c, k = [r], r
+        while len(ch.get(k, [])) == 1:
+            k = ch[k][0]
+            c.append(k)
+        chains.append(c)
+    if len(chains) != 5:
+        return None
+    dist = lambda a, b: math.sqrt(sum((a[q] - b[q]) ** 2 for q in range(3)))
+    hp = fitted[hand][1]
+    thumb = min(chains, key=lambda c: dist(fitted[c[0]][1], hp))
+    rest = sorted((c for c in chains if c is not thumb), key=lambda c: dist(fitted[c[0]][1], fitted[thumb[0]][1]))
+    return [thumb] + rest
+
+
+def finger_targets(model, body, fitted, ch):
+    """{base finger bone node: fitted position of the model's matching finger joint} for both hands"""
+    out = {}
+    if not model.skin:
+        return out
+    J = model.skin["joints"]
+    node_of = {n[0] & 0xFFFF: i for i, n in enumerate(body.nodes)}
+    for hid in (0x1018, 0x1019):
+        hand = node_of.get(hid)
+        chains = finger_chains(body, fitted, ch, hand) if hand is not None else None
+        if not chains:
+            continue
+        for ji, j in enumerate(J):
+            if "fit" not in j or _sided(j, _skin_target(j["name"])) != "finger:%d" % hid:
+                continue
+            fo = _finger_of(J, ji)
+            if not fo:
+                continue
+            c = chains[FINGER_ORDER.index(fo[0])]
+            k = min(len(c) - 1, int(fo[1] * len(c) / float(fo[2])))
+            if c[k] not in out:                     # the first model joint on that bone = where it bends
+                out[c[k]] = tuple(j["fit"])
+    return out
+
+
+def _finger_of(J, ji):
+    """(finger name, segment 0.., number of segments of that finger in the model) from the model's joint names"""
+    n = J[ji]["name"].lower()
+    f = next((x for x in FINGER_ORDER if x in n), None)
+    if f is None:
+        return None
+    seg, k = 0, J[ji]["parent"]
+    while k >= 0 and f in J[k]["name"].lower():
+        seg, k = seg + 1, J[k]["parent"]
+    total = seg + 1
+    kids = [i for i, j in enumerate(J) if j["parent"] == ji and f in j["name"].lower()]
+    while kids:
+        total += 1
+        kids = [i for i, j in enumerate(J) if j["parent"] == kids[0] and f in j["name"].lower()]
+    return f, seg, total
+
+
 def skin_weights(model, body, fitted, auto, log=print):
     """per model vertex [(node index, weight)] x <= 3 from the model's own skin: joints mapped by name,
     fingers to the nearest finger bone of that hand, face joints to the head; joints that are not part of
@@ -564,17 +634,28 @@ def skin_weights(model, body, fitted, auto, log=print):
     node_of = {n[0] & 0xFFFF: i for i, n in enumerate(body.nodes)}
     _, ch = children_of(body.nodes)
     target = {}
+    n_fing = 0
     for ji, j in enumerate(J):
         t, k = _skin_target(j["name"]), ji
         while t is None and J[k]["parent"] >= 0 and J[k]["name"].lower()[:2] == "jo" and J[k]["name"].lower()[:5] != "joint":
             k = J[k]["parent"]                      # face joints (JOLbrowIN...) follow their parent: the head
             t = _skin_target(J[k]["name"])
         t = _sided(j, t)
-        if isinstance(t, str):                      # finger: nearest bone below that hand
+        if isinstance(t, str):                      # finger: the same finger and segment of that hand
             hand = node_of.get(int(t.split(":")[1]))
-            cand = [c for c in subtree(ch, hand) if c != hand] if hand is not None else []
-            p = j.get("fit")
-            t = min(cand, key=lambda c: sum((fitted[c][1][q] - p[q]) ** 2 for q in range(3))) if cand and p else hand
+            chains = finger_chains(body, fitted, ch, hand) if hand is not None else None
+            fo = _finger_of(J, ji)
+            if chains and fo:
+                # by finger, then by place along it (a model with 3 segments on a base with 2: 0, 1, 1); nearest
+                # bone by position picked neighbouring fingers on hands longer than the base's (thumb ->
+                # index, pinky -> ring; fists then bent the fingers sideways, user report Jan 1 2027)
+                c = chains[FINGER_ORDER.index(fo[0])]
+                t = c[min(len(c) - 1, int(fo[1] * len(c) / float(fo[2])))]
+                n_fing += 1
+            else:
+                cand = [c for c in subtree(ch, hand) if c != hand] if hand is not None else []
+                p = j.get("fit")
+                t = min(cand, key=lambda c: sum((fitted[c][1][q] - p[q]) ** 2 for q in range(3))) if cand and p else hand
             target[ji] = t
         elif t is not None and t in node_of:
             target[ji] = node_of[t]
@@ -596,8 +677,8 @@ def skin_weights(model, body, fitted, auto, log=print):
         top = sorted(acc.items(), key=lambda x: -x[1])[:3]
         tot = sum(w for _, w in top) or 1.0
         res.append([(b, w / tot) for b, w in top])
-    log("weights: the model's own skin (%s), %d joints mapped, %d vertices partly auto-rigged (cloth)"
-        % (model.skin.get("source", "skin.json"), len(target), n_auto))
+    log("weights: the model's own skin (%s), %d joints mapped (%d finger joints by finger), %d vertices partly auto-rigged (cloth)"
+        % (model.skin.get("source", "skin.json"), len(target), n_fing, n_auto))
     return res
 
 

@@ -21,6 +21,9 @@ import mk7            # noqa: E402
 import mk7x_manual    # noqa: E402
 import voice_map     # noqa: E402
 
+# arena scripts: a left-out / dropped native still sets r0 = 0 (scripts store its result; a stale r0 was stored as
+# an object pointer)
+ZERO_LEFT_OUT = False
 NAT = {int(k, 16): v for k, v in json.load(open(os.path.join(HERE, "mk7x_learned.json"))).items() if k[0] == "0"}
 NAT.update({int(k, 16): v for k, v in json.load(open(os.path.join(HERE, "mk7x_natives.json"))).items()})
 NAT.update(mk7x_manual.MAP)
@@ -92,6 +95,8 @@ class Conv:
         d = p["desc"] - 1
         nf = self.a["desc"][d + 4]
         ty = list(self.a["desc"][d + 5:d + 5 + nf])
+        if not p["count"]:                       # an import (data of another module): no rows here
+            return p, ty, []
         w = struct.unpack_from(">%dI" % (nf * p["count"]), self.a["data"], 4 * p["idx"])
         return p, ty, [list(w[nf * i:nf * i + nf]) for i in range(p["count"])]
 
@@ -234,6 +239,8 @@ class Conv:
             return self.env.sound(self, v)
         if kind == "voice":
             return voice_map.mka_to_mkd(v) if v < 78 else v
+        if kind and hasattr(self.env, "kind_" + kind):        # converter-specific kinds (arena reaction rows)
+            return getattr(self.env, "kind_" + kind)(self, v)
         return v
 
     def one(self, i, n, a, e):
@@ -294,9 +301,9 @@ class Conv:
         v = NAT.get(n)
         if v is None:
             self.warn("native %x(%s) unknown, left out" % (n, ", ".join(mk7.fa(x) for x in a)))
-            return []
+            return [C(2, 0, 0)] if ZERO_LEFT_OUT else []
         if v == "drop":
-            return []
+            return [C(2, 0, 0)] if ZERO_LEFT_OUT else []
         if isinstance(v, tuple) and v[0] == "const":
             return [C(2, 0, v[1])]
         if isinstance(v, tuple) and v[0] == "host":
@@ -323,6 +330,15 @@ class Conv:
                 v = [x for q in rows for x in q][off // 4]
                 return [C(2, dst, self.string(p["refs"][v - 1]) if v else 0)]
         p6 = self.proc(k)
+        gi = getattr(self.env, "game_info", None)       # arenas: Armageddon's g_game_info, refreshed by host op 0x220
+        if gi and p6 == gi and getattr(self.env, "main", self) is self:      # its own module only (not the effects one)
+            reg = TMP if (load or sc or off) else dst
+            r = [C(0x12, reg, p6), [enc(52, 0x220, reg), None, None]]
+            if load:
+                return r + [C(7, dst, TMP, ix if sc else 0, off, sc, 4)]
+            if sc or off:
+                return r + [C(8, dst, TMP, ix if sc else 0, off, sc)]
+            return r
         if load:
             return [C(0x12, TMP, p6), C(7, dst, TMP, ix if sc else 0, off, sc, 4)]
         if sc or off:

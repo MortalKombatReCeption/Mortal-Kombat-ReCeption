@@ -18,4 +18,5 @@ cp "$REPO"/build/win/pc/*.exe "$REPO"/build/win/pc/*.dll "$RT/"
 (cd "$REPO/build/win/tools" && tar -cf - .) | (cd "$RT" && tar -xf -)
 cp "$REPO"/build/win/starters/*.exe "$O/"
 mkdir -p "$O/mods"; cp "$REPO/MODDING.md" "$REPO/CUSTOM_MOVES.md" "$O/mods/"   # beginner guides
+cp "$REPO/recomplauncher.json" "$O/"   # RecompLauncher reads it at the top of the zip
 du -sh "$O"

@@ -258,7 +258,23 @@ MKAX_FIGHTERS = {
     "sheeva": ("fighter_sheeva", "c_sheeva"), "motaro": ("fighter_motaro", "c_motaro"),
     "moloch": ("fighter_moloch", "c_moloch"), "meat": ("fighter_meat", "c_meat"),
     "kintaro": ("fighter_kintro", "c_kintaro"), "dragonking": ("fighter_dking", "c_dragon_king"),
-    "mokap": ("fighter_mokap", "c_mokap"), "cyrax": ("fighter_cyrax", "c_cyrax")}
+    "mokap": ("fighter_mokap", "c_mokap"), "cyrax": ("fighter_cyrax", "c_cyrax"),
+    # Dec 31: the rest of Armageddon's roster
+    "ashrah": ("fighter_ashrah", "c_ashrah"), "baraka": ("fighter_baraka", "c_baraka"), "boraicho": ("fighter_brc",
+    "c_boraicho"), "cage": ("fighter_cage", "c_johnnycage"), "darrius": ("fighter_darrius", "c_darrius"), "dairou":
+    ("fighter_dairu", "c_dairu"), "ermac": ("fighter_ermac", "c_ermac"), "drahmin": ("fighter_drahm", "c_drahmin"),
+    "frost": ("fighter_frost", "c_frost"), "goro": ("fighter_goro", "c_goro"), "havik": ("fighter_havik",
+    "c_havik"), "hotaru": ("fighter_hotaru", "c_hutaro"), "hsuhao": ("fighter_hsu", "c_hsu_hao"), "jade":
+    ("fighter_jade", "c_jade"), "jax": ("fighter_jax", "c_jax"), "kabal": ("fighter_kabal", "c_kabal"), "kano":
+    ("fighter_kano", "c_kano"), "kenshi": ("fighter_kenshi", "c_kenshi"), "kira": ("fighter_kira", "c_kira"),
+    "kitana": ("fighter_kit", "c_kitana"), "kobra": ("fighter_kobra", "c_kobra"), "kunglao": ("fighter_kl",
+    "c_kunglao"), "limei": ("fighter_limei", "c_limai"), "liukang": ("fighter_lk", "c_liukang"), "mavado":
+    ("fighter_mav", "c_mavado"), "mileena": ("fighter_mlna", "c_mileena"), "nightwolf": ("fighter_nwolf",
+    "c_nightwolf"), "nitara": ("fighter_nit", "c_nitara"), "quanchi": ("fighter_qc", "c_quanchi"), "raiden":
+    ("fighter_raiden", "c_raiden"), "scorpion": ("fighter_scorp", "c_scorpion"), "shaokahn": ("fighter_kahn",
+    "c_shao_kahn"), "shangtsung": ("fighter_st", "c_shangtsung"), "shujinko": ("fighter_shuj", "c_shujinko"),
+    "sindel": ("fighter_sindel", "c_sindel"), "sonya": ("fighter_sonya", "c_sonya"), "subzero": ("fighter_sz",
+    "c_subzero"), "tanya": ("fighter_tanya", "c_tanya")}
 MKAX_NAME = {"dragonking": "ONAGA"}         # name of the pictures, if it is not the file's
 MKAX_MORE = ["default.xbe", "art/misc_anims_list.ssf", "art/cap.ssf", "sndsxbox/bg_subway_station.mbx", "sndsxbox/bg_subway_station.msx"] + ["sndsxbox/%s%s" % (b, e) for b in ("fightfx1", "fightfx2", "permanent", "style_weapons")
                                                           for e in (".mbx", ".msx")]
@@ -317,7 +333,7 @@ def build_arenas(run, mk, out, mods_built):
     for d in (mk, os.path.join(mk, "artxbox")):
         for f in os.listdir(d):
             stem, ext = os.path.splitext(f.lower())
-            if f.lower() == "default.xbe" or (ext == ".ssf" and stem in MKDA_ARENAS):
+            if f.lower() == "default.xbe" or (ext == ".ssf" and (stem in MKDA_ARENAS or stem == "gameart")):
                 shutil.copy(os.path.join(d, f), os.path.join(src, f.lower()))
     if not os.path.isfile(os.path.join(src, "default.xbe")):
         print("note: no default.xbe in the MK: Deadly Alliance folder: its arenas were left out")
@@ -446,8 +462,11 @@ def build_mkax(run, src, out, mods_built):
         d = os.path.join(out, "mka_" + k)
         try:
             run("mka/mka_fighter.py", src, "orig/mkd/art", d, k, quiet=False)
-            if k in ("noob", "smoke"):
-                run("mka/mka_fatality.py", d, "orig/mkd/art", quiet=False)
+            if k not in SHARED_FAT:                # Noob / Smoke and the Deception counterparts' fatalities (no-op for the rest)
+                try:
+                    run("mka/mka_fatality.py", d, "orig/mkd/art", quiet=False)
+                except (Exception, SystemExit) as e:
+                    print("WARNING: %s (Armageddon) stays without a fatality: %s" % (k.title(), e))
             mka_victory(run, d)
         except (Exception, SystemExit) as e:
             print("WARNING: %s could not be built: %s" % (k, e))
@@ -487,11 +506,15 @@ def build_kreate(run, src, out, mods_built):
         shutil.rmtree(d, ignore_errors=True)
 
 
+# Armageddon fighters that borrow the fatalities of another import's version (only if that one is installed)
+SHARED_FAT = {"reptile": "da_reptile", "cyrax": "da_cyrax", "goro": "gc_goro", "shaokahn": "gc_shaokahn"}
+
+
 def finish_shared(run, out, mods, built, key):
-    """Armageddon's Reptile and Cyrax borrow the fatality of Deadly Alliance's: only if that one is installed (from either import)"""
-    da, mka = "da_" + key, "mka_" + key
+    """Armageddon's Reptile / Cyrax borrow Deadly Alliance's fatality, Goro / Shao Kahn the GameCube ones (either import)"""
+    da, mka = SHARED_FAT[key], "mka_" + key
     src = next((d for m, d in ((built, out), (None, mods)) if (m is None or da in m) and
-                os.path.isfile(os.path.join(d, da, "files/art/%s.ssf" % da))), None)
+                os.path.isfile(os.path.join(d, da, "roster.ini"))), None)
     d = os.path.join(out, mka)
     if not src or (mka not in built and not os.path.isfile(os.path.join(mods, mka, "roster.ini"))):
         return
@@ -607,6 +630,39 @@ def finish_icons(run, out, mods, built, mka_art=None):
             built.append(m)
 
 
+# the imported mods are kept in one folder per source game (mods/<group>/<id>; the game, launcher and editor
+# look one level into a folder without mod.ini). While importing, everything is flat (the tools use mods/<id>).
+GROUPS = (("da_", "Deadly Alliance"), ("mka_", "Armageddon"))
+
+
+def ungroup_mods(mods):
+    for _, g in GROUPS:
+        gd = os.path.join(mods, g)
+        if not os.path.isdir(gd) or os.path.isfile(os.path.join(gd, "mod.ini")):
+            continue
+        for m in os.listdir(gd):
+            if os.path.isfile(os.path.join(gd, m, "mod.ini")) and not os.path.exists(os.path.join(mods, m)):
+                os.rename(os.path.join(gd, m), os.path.join(mods, m))
+
+
+def group_mods(mods):
+    if not os.path.isdir(mods):
+        return
+    moved = 0
+    for m in sorted(os.listdir(mods)):
+        g = next((g for pre, g in GROUPS if m.startswith(pre)), None)
+        if not g or not os.path.isfile(os.path.join(mods, m, "mod.ini")):
+            continue
+        gd = os.path.join(mods, g)
+        os.makedirs(gd, exist_ok=True)
+        if os.path.exists(os.path.join(gd, m)):
+            shutil.rmtree(os.path.join(gd, m))
+        os.rename(os.path.join(mods, m), os.path.join(gd, m))
+        moved += 1
+    if moved:
+        print("mods sorted into mods/%s (%d mods)" % (" and mods/".join(g for _, g in GROUPS), moved))
+
+
 def select_last(mods):
     """da_select after every other mod in load_order.txt (the last one wins)"""
     lo = os.path.join(mods, "load_order.txt")
@@ -614,7 +670,7 @@ def select_last(mods):
     if "-da_select" in [l.strip() for l in lines]:
         return                          # switched off by the user
     named = {l.strip().lstrip("-+").strip() for l in lines}
-    new = [m for m in sorted(os.listdir(mods)) if os.path.isdir(os.path.join(mods, m)) and m not in named]
+    new = [m for m in sorted(os.listdir(mods)) if os.path.isfile(os.path.join(mods, m, "mod.ini")) and m not in named]
     lines = [l for l in lines if l.strip() != "da_select"] + [m for m in new if m != "da_select"] + ["da_select"]
     open(lo, "w").write("\n".join(l for l in lines if l.strip()) + "\n")
 
@@ -663,6 +719,7 @@ def main():
     t0 = time.time()
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     built = []
+    ungroup_mods(mods)
     try:
         say(1, "Starting")
         if a.mkda:
@@ -683,7 +740,7 @@ def main():
             mkx_root = mkax_input(os.path.abspath(a.mkax), work)
             build_mkax(Run(work, env), mkx_root, out, built)
             mka_art = os.path.join(mkx_root, "art", "pselart.ssf")
-        for k in ("reptile", "cyrax"):
+        for k in SHARED_FAT:
             finish_shared(Run(work, env), out, mods, built, k)
         finish_select(Run(work, env), out, mods, built)
         finish_icons(Run(work, env), out, mods, built, mka_art)
@@ -723,6 +780,7 @@ def main():
         if restyle and os.path.samefile(mods, os.path.join(game, "mods")):
             reapply_styles(game, restyle)
     finally:
+        group_mods(mods)
         if not a.keep:
             dirlink.clear_work(work)
     say(100, "Done: %s (%d s)" % (", ".join(sorted(set(built))), time.time() - t0))

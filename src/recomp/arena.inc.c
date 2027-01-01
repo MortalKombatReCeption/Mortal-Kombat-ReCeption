@@ -40,7 +40,10 @@ typedef struct { u32 raster, tex, data, w, h; u32 rw[0x20], ras[0x80], d3d[8]; c
                 u32 nmorph; struct ArMorph *morph;
                 u32 nflare; float sun[3], flare_k[8]; char flare_tex[8][24];
                 u32 nslosh, slosh_id[4]; float slosh_amp[4];
-                u32 souls; float soul_c[2]; char soul_tex[2][24]; } ArArena;
+                u32 souls; float soul_c[2]; char soul_tex[2][24];
+                u32 bgnd[33];
+                float dfl[6]; u32 ndfl;
+                float fat_hide; u32 is_begin, is_end; } ArArena;   /* intro_script = <begin func #> <end func #> */   /* fatality_hide = <y>: stage-fatality victim hidden above that height */   /* drop_floors = <floor heights>: own-script level drops (mkarena.inc.c) */   /* arena_anim = <slot> <file.mka>: the 0x6221E0 table (ids 3000 + slot) */
 /* "actor = MODEL x y z turn scale speed anim.mka [anim.mka ...]": a jointed model of the arena's own pack (a type-4
  * item, e.g. Deadly Alliance's Drum Arena spectators and drummers) standing there, playing its animations (files
  * next to the .ini, MKA version 3) one after another, a random one each time, from a random frame. turn in degrees. */
@@ -200,9 +203,14 @@ static int ar_num(const char **s, float *out);
 static void az_line(u32 n, char *p, const char *path);    /* arenazone.inc.c: trap_zone / spawn / event lines */
 static void am_line(u32 n, char *p);                /* arenamove.inc.c: motion / pickup lines */
 static void am_tick(int n, u32 obj, u32 step);
+static void ma_tick(int active);     /* mkarena.inc.c */
+static void mn_line(u32 arena, const char *ini, const char *s);   /* mkanis.inc.c */
+static void mn_tick(u32 step);
+static void mn_off(void);
 static void az_tick(u32 step);
 static void ar_actors_tick(ArArena *ar);
 static void ar_intro_tick(ArArena *ar, u32 obj, u32 step);
+static void ar_intro_script_tick(ArArena *ar, u32 obj, u32 step);
 static void ar_morph_tick(ArArena *ar, u32 now);
 static void ar_slosh_tick(ArArena *ar, u32 step);
 static void ar_souls_tick(ArArena *ar, u32 step);
@@ -233,7 +241,9 @@ static void ar_bank_line(ArArena *ar, const char *s) {
     if (n) ar->bank_id[ar->nbank++] = (u32)v;
 }
 /* FUN_00025600(stage): module and data of the stage being loaded */
+static void ma_arena_mode(int mod);       /* mkarena.inc.c: imported-arena native wrappers in / out */
 static void ar_load_module(u32 id) {
+    ma_arena_mode(id >= AR_BASE && id < g_ar_end);   /* built-in arenas run only the game's own natives */
     ar_banks(id);
     for (u32 a = 0; a < g_ar_n; a++)
         for (u32 i = 0; i < g_ar[a].nmorph; i++) g_ar[a].morph[i].vb = 0;
@@ -433,6 +443,7 @@ static int ar_coll_cb(int *ev) {
     if (!ev || !ar || !ar->trap_id || (u32)ev[0] != ar->trap_id || ev[1] != 5) return r;
     u32 f = (u32)ev[3];
     float on = ((float (*)(u32))0x00028E60u)(9u);              /* death traps option */
+    if (getenv("MKD_FORCE_TRAPS")) on = 1.0f;                     /* test aid: traps on in Versus / Practice */
     u32 st = f ? CYU(f + 0x214u) : 0u;                          /* tested on the fighter REPORTED, as the game does */
     /* only a fighter in a hit reaction (0x400) falls in. Beetle Lair's rule also takes state bit 0x1000, but an
      * ATTACKER has that bit during many of his own attacks (seen: 0x1200 while the victim was 0x605), so an
@@ -959,10 +970,25 @@ static void ar_dbg_parts(u32 obj) {
         }
     }
 }
+/* MKD_DBG_PARTFLAGS=1: log every arena part whose draw flags byte (atom +2) changes, with the frame */
+static void ar_dbg_partflags(u32 obj) {
+    static int on = -1; static u32 seen_obj, at_[1024]; static u8 fl[1024]; static u32 n;
+    if (on < 0) on = getenv("MKD_DBG_PARTFLAGS") != 0;
+    if (!on || obj < 0x10000u || !g_bridge) return;
+    if (obj != seen_obj) { seen_obj = obj; n = 0;
+        for (u32 c = 0; c < CYU(obj + 0x14u) && c < 8u; c++) {
+            u32 clump = CYU(obj + 0x18u + 4u * c), end = clump + 8u, k = 0;
+            for (u32 l = clump ? CYU(end) : end; l != end && k < 1024u && n < 1024u; l = CYU(l), k++) {
+                at_[n] = l - 0x40u; fl[n] = *(u8 *)(at_[n] + 2u); n++; } }
+        printf("[partflags] watching %u parts\n", n); return; }
+    for (u32 i = 0; i < n; i++) { u8 f = *(u8 *)(at_[i] + 2u);
+        if (f != fl[i]) { printf("[partflags] f %u part %x flags %02X -> %02X\n", g_bridge->frame_seq, CYU(at_[i] + 0x80u), fl[i], f); fl[i] = f; } }
+}
 static void ar_tick(void) {
     static u32 last;
     u32 id = *(u32 *)0x00620F38u, obj = *(u32 *)0x00620F4Cu, now = *(u32 *)0x0061C3F8u;
     ar_dbg_parts(obj);
+    ar_dbg_partflags(obj);
     { static int d = -1; if (d < 0) { const char *e = getenv("MKD_DBG_UVLIST"); d = e ? (int)dbg_parse_u32(&e) : 0; }
       if (d && g_bridge && g_bridge->frame_seq >= (u32)d && *(u32 *)0x004724BCu) { static int rep; d = ++rep < 3 ? d + 30 : 0;   /* the game's uv-scroll records (0x4724BC) */
           u32 n = 0;
@@ -983,21 +1009,54 @@ static void ar_tick(void) {
       if (d && co && g_bridge && (g_bridge->frame_seq % 10u) == 0u)
           printf("[camz] frame %u z %.2f x %.2f intro %u belt14 %02X belt15 %02X\n", g_bridge->frame_seq, CYF(co + 0xA8u), CYF(co + 0xA0u),
                  ((u32 (*)(void))0x0004A4A0u) ? 0u : 0u, 0u, 0u); }
-    { static int on = -1; static float tp[4]; static u32 at;     /* test aid MKD_TEST_POS="x1 z1 x2 z2@frame": put both fighters there */
-      if (on < 0) { const char *e = getenv("MKD_TEST_POS"); on = 0;
-          if (e) { int k = 0; while (k < 4 && ar_num(&e, &tp[k])) k++;
-                   const char *a = e; while (a && *a && *a != 0x40) a++; if (k == 4 && a && *a) { a++; at = dbg_parse_u32(&a); on = 1; } } }
-      if (on && !at && g_bridge && *(u32 *)0x00620314u && !*(u32 *)0x00620310u) { at = g_bridge->frame_seq + 2u; on = 2; }  /* "@0" = when FINISH HIM shows */
-      if (on && at && g_bridge && g_bridge->frame_seq >= at && g_bridge->frame_seq < at + 3u && rs_fighter(0) && rs_fighter(1) && ar_skel(0) && ar_skel(1)) {
-          ar_put(0, tp[0], CYF(ar_skel(0) + 0xA4u), tp[1]); ar_put(1, tp[2], CYF(ar_skel(1) + 0xA4u), tp[3]);
-          if (g_bridge->frame_seq == at) printf("[testpos] fighters put at (%g, %g) / (%g, %g)\n", tp[0], tp[1], tp[2], tp[3]); } }
+    { static int py = -2; if (py == -2) { const char *e = getenv("MKD_DBG_PY"); py = e ? (int)dbg_parse_u32(&e) : -1; }
+      if (py >= 0 && g_bridge && g_bridge->frame_seq >= (u32)py && ar_skel(0) && ar_skel(1))     /* test aid: positions per frame */
+          printf("[py] f %u P1 %.2f %.2f %.2f P2 %.2f %.2f %.2f flags %08X game %08X victim %08X skel1 %08X\n", g_bridge->frame_seq, CYF(ar_skel(0) + 0xA0u), CYF(ar_skel(0) + 0xA4u),
+                 CYF(ar_skel(0) + 0xA8u), CYF(ar_skel(1) + 0xA0u), CYF(ar_skel(1) + 0xA4u), CYF(ar_skel(1) + 0xA8u), CYU(ar_skel(1) + 8u),
+                 CYU(0x00620F20u), CYU(0x00620F6Cu), ar_skel(1)); }
+    { static int on = -1; static float c[6]; static u32 at;     /* test aid MKD_TEST_CAM="px py pz lx ly lz@frame": hold the camera there */
+      if (on < 0) { const char *e = getenv("MKD_TEST_CAM"); on = 0;
+          if (e) { int k = 0; while (k < 6 && ar_num(&e, &c[k])) k++; while (*e && *e != 0x40) e++; if (k == 6 && *e) { e++; at = dbg_parse_u32(&e); on = 1; } } }
+      if (on && g_bridge && g_bridge->frame_seq >= at && rs_fighter(0) && rs_fighter(1)) {
+          u32 cp = *(u32 *)0x0046B8A8u;
+          if (cp && CYU(cp + 0x30u) != 0x00053D20u) { ar_camera(c[0], c[1], c[2], c[3], c[4], c[5]); ((void (*)(u32, u32))0x0004EC90u)(0x00053D20u, 1u); }
+          CYF(0x00621708u) = c[0]; CYF(0x0062170Cu) = c[1]; CYF(0x00621710u) = c[2];
+          CYF(0x00621714u) = c[3]; CYF(0x00621718u) = c[4]; CYF(0x0062171Cu) = c[5];
+          CYF(0x00621724u) = CYF(0x00621728u) = 1.0f; CYU(0x00621700u) = 4u; CYU(0x00621704u) = 4u; } }
+    { static int ft = -1; if (ft < 0) ft = getenv("MKD_FORCE_TRAPS") != 0;     /* test aid: death traps on in any mode */
+      if (ft) *(u32 *)0x006221CCu |= 0x100u; }                                       /* option word, bit 0x100 = FUN_00028E60(9) */
+    {   /* test aid MKD_TEST_FLOOR="<floor y> <level #>@frame": the fight goes on on that floor (multi-floor arenas) */
+      static int on = -1; static float fy, lv; static u32 fat;
+      if (on < 0) { const char *e = getenv("MKD_TEST_FLOOR"); on = 0;
+          if (e && ar_num(&e, &fy) && ar_num(&e, &lv)) { const char *a = e; while (*a && *a != 0x40) a++;
+              if (*a) { a++; fat = dbg_parse_u32(&a); on = 1; } } }
+      if (on && g_bridge && g_bridge->frame_seq >= fat && g_bridge->frame_seq < fat + 3u && rs_fighter(0) && rs_fighter(1) && ar_skel(0) && ar_skel(1)) {
+          if (g_bridge->frame_seq == fat) {
+              *(u32 *)0x00620F3Cu = (u32)lv;
+              ((void (*)(float))0x0002D020u)(fy);
+              printf("[testfloor] floor %g, level %u\n", fy, (u32)lv);
+          }
+          for (u32 p = 0; p < 2u; p++) ar_put(p, CYF(ar_skel(p) + 0xA0u), fy + 0.9f, CYF(ar_skel(p) + 0xA8u));
+      } }
+    for (int q = 0; q < 2; q++) {   /* test aids MKD_TEST_POS / MKD_TEST_POS2="x1 z1 x2 z2@frame": put both fighters there */
+      static int on[2] = { -1, -1 }; static float tp[2][4]; static u32 at[2];
+      if (on[q] < 0) { const char *e = getenv(q ? "MKD_TEST_POS2" : "MKD_TEST_POS"); on[q] = 0;
+          if (e) { int k = 0; while (k < 4 && ar_num(&e, &tp[q][k])) k++;
+                   const char *a = e; while (a && *a && *a != 0x40) a++; if (k == 4 && a && *a) { a++; at[q] = dbg_parse_u32(&a); on[q] = 1; } } }
+      if (on[q] && !at[q] && g_bridge && *(u32 *)0x00620314u && !*(u32 *)0x00620310u) { at[q] = g_bridge->frame_seq + 2u; on[q] = 2; }  /* "@0" = when FINISH HIM shows */
+      if (on[q] && at[q] && g_bridge && g_bridge->frame_seq >= at[q] && g_bridge->frame_seq < at[q] + 3u && rs_fighter(0) && rs_fighter(1) && ar_skel(0) && ar_skel(1)) {
+          ar_put(0, tp[q][0], CYF(ar_skel(0) + 0xA4u), tp[q][1]); ar_put(1, tp[q][2], CYF(ar_skel(1) + 0xA4u), tp[q][3]);
+          if (g_bridge->frame_seq == at[q]) printf("[testpos] fighters put at (%g, %g) / (%g, %g)\n", tp[q][0], tp[q][1], tp[q][2], tp[q][3]); } }
     u32 step = now - last;
     last = now;
     if (step > 3u) step = 1u;
-    if (id < AR_BASE || id >= g_ar_end) { g_tr.phase = 0; az_tick(0); am_tick(-1, 0, 0); return; }
+    if (id < AR_BASE || id >= g_ar_end) { g_tr.phase = 0; az_tick(0); am_tick(-1, 0, 0); ma_tick(0); mn_off(); return; }
     am_tick((int)(id - AR_BASE), obj, step);
+    ma_tick(1);
     ArArena *ar = &g_ar[id - AR_BASE];
     if (obj >= 0x10000u) ar_intro_tick(ar, obj, step);
+    if (obj >= 0x10000u) ar_intro_script_tick(ar, obj, step);
+    if (step) mn_tick(step);
     if (obj >= 0x10000u) ar_trap_tick(ar, step);
     if (obj >= 0x10000u && ar->nact && step && rs_fighter(0) && rs_fighter(1) && CYU(rs_fighter(0) + 0x30u) && CYU(rs_fighter(1) + 0x30u))
         ar_actors_tick(ar);
@@ -1006,6 +1065,19 @@ static void ar_tick(void) {
     if (obj >= 0x10000u && ar->souls) ar_souls_tick(ar, step);
     if (obj >= 0x10000u && g_nare) ar_emit_tick((int)(id - AR_BASE), step);
     if (obj >= 0x10000u) az_tick(step);
+    if (obj >= 0x10000u && ar->fat_hide != 0.0f) {
+        /* fatality_hide: Armageddon's own stage fatality (Tekunin Prison's ceiling fan) leaves the victim to its
+           script, which keeps him in the fan and then flies him on above it; he should be gone once the fan has
+           him. Stage fatality running = 0x620F20 bit 0x10; victim body object = *0x620F6C.
+           Hidden with the object flag 0x40000 (native 1377); back when the stage fatality is over. */
+        static u32 hid;
+        u32 run = CYU(0x00620F20u) & 0x10u, body = CYU(0x00620F6Cu);
+        if (run && !hid && body >= 0x10000u && CYF(body + 0xA4u) >= ar->fat_hide) {
+            CYU(body + 8u) |= 0x40000u; hid = body;
+            if (ar_dbg()) printf("[arena] stage fatality victim hidden at y %.2f\n", CYF(body + 0xA4u));
+        }
+        if (!run && hid) { CYU(hid + 8u) &= ~0x40000u; hid = 0; }
+    }
     if (obj >= 0x10000u && ar->nplace) ar_place_apply(ar, obj);
     if (!step || !ar->ndrift || obj < 0x10000u) return;
     for (u32 c = 0; c < CYU(obj + 0x14u) && c < 8u; c++) {
@@ -1030,6 +1102,10 @@ static int ar_vertex_alpha(void) {
     u32 id = *(u32 *)0x00620F38u;
     return id >= AR_BASE && id < g_ar_end && g_ar[id - AR_BASE].own;
 }
+static u32 ar_group_now(void) {
+    u32 id = *(u32 *)0x00620F38u;
+    return id >= AR_BASE && id < g_ar_end ? g_ar_group : 0u;
+}
 static void ar_loaded(u32 group) {
     ((void (*)(u32))0x00025560u)(group);
     g_ar_group = group;
@@ -1040,6 +1116,7 @@ static void ar_loaded(u32 group) {
 /* The arena's startup script. Some Konquest arenas look different per mission (FUN_000C17A0: 0x61E76C >> 16):
  * "mission =" makes it see that one. */
 static void ar_startup(u32 task) {
+    ma_arena_mode(ar_cur() != 0);
     u32 id = *(u32 *)0x00620F38u, old = *(u32 *)0x0061E76Cu;
     u32 m = id >= AR_BASE && id < g_ar_end ? g_ar[id - AR_BASE].mission : 0u;
     if (m) *(u32 *)0x0061E76Cu = m << 16 | (old & 0xFFFFu);
@@ -1105,6 +1182,21 @@ static int ar_no_zwrite(const char *name) {
         while (*a && (*a | 32) == (*b | 32)) { a++; b++; }
         if (!*a && !*b) return (ar->nozw_decal >> i) & 1u ? 2 : 1;
     }
+    /* Armageddon's hazard / death-trap warning strips (zone_red, zone_yellow, zone_green, Zone_red, bt_strikezone)
+       lie exactly on the floor in every arena: always decals (they flickered against the floor) */
+#define AR_LC(c) ((c) >= 'A' && (c) <= 'Z' ? (c) | 32 : (c))
+    for (const char *q = name; *q; q++) {
+        const char *a = "zone_", *b = q;
+        while (*a && AR_LC(*b) == *a) { a++; b++; }
+        int hit = !*a && q == name;                                     /* zone_* */
+        if (!hit) { a = "strikezone"; b = q; while (*a && AR_LC(*b) == *a) { a++; b++; } hit = !*a; }
+        if (hit) {
+            static u32 logged;
+            if (logged < 6u && ar_dbg()) { logged++; printf("[arena] warning strip %s drawn as a decal\n", name); }
+            return 2;
+        }
+    }
+#undef AR_LC
     return 0;
 }
 static int ar_key(char *s, const char *key, char *out, u32 max) {
@@ -1381,7 +1473,7 @@ static RsCgE *ar_so_fx(ArArena *ar, int kind) {
  * its life), smoke (rises, spreads, fades), ember (small, rises fast and drifts), glow (stays, flickers).
  * size = sprite size in metres, rate = new sprites per tick per spot, life = ticks. MK: Armageddon's arena fx modules
  * (torch_fire, bgnd_fire, catapult_smoke...) rebuilt as host particles. */
-enum { AE_FIRE, AE_SMOKE, AE_EMBER, AE_GLOW };
+enum { AE_FIRE, AE_SMOKE, AE_EMBER, AE_GLOW, AE_RAIN, AE_SPLASH };
 typedef struct { int ar, kind; char spr[24]; u32 cols, rows, frames, np; float size, rate, life, acc, pts[24][3]; RsCgE *e; } ArEmit;
 static ArEmit g_are[40];
 static u32 g_nare;
@@ -1394,7 +1486,8 @@ static void ar_emit_line(int ari, const char *s) {
     while (*s == ' ' || *s == '\t') s++;
     while (*s > ' ' && n < 31u) w[n++] = *s++;
     w[n] = 0;
-    m->kind = !strcmp(w, "smoke") ? AE_SMOKE : !strcmp(w, "ember") ? AE_EMBER : !strcmp(w, "glow") ? AE_GLOW : AE_FIRE;
+    m->kind = !strcmp(w, "smoke") ? AE_SMOKE : !strcmp(w, "ember") ? AE_EMBER : !strcmp(w, "glow") ? AE_GLOW :
+              !strcmp(w, "rain") ? AE_RAIN : !strcmp(w, "splash") ? AE_SPLASH : AE_FIRE;
     while (*s == ' ' || *s == '\t') s++;
     n = 0;
     while (*s > ' ' && n < sizeof m->spr - 1u) m->spr[n++] = *s++;
@@ -1411,7 +1504,7 @@ static void ar_emit_line(int ari, const char *s) {
         if (!ar_num(&s, &z)) break;
         m->pts[m->np][0] = x; m->pts[m->np][1] = y; m->pts[m->np][2] = z; m->np++;
     }
-    if (m->np) g_nare++;
+    if (m->np || m->kind >= AE_RAIN) g_nare++;
 }
 static float ar_emit_cb(void) {
     u32 em = CYU(0x005FF3F4u);
@@ -1426,10 +1519,10 @@ static float ar_emit_cb(void) {
     for (int i = 0; i < e->n; i++) {
         RsCgP *q = &e->q[i];
         u32 o = (u32)i * stride, a = (u32)(q->alpha > 255.0f ? 255.0f : q->alpha < 0.0f ? 0.0f : q->alpha);
-        u32 f = m->kind == AE_FIRE || m->kind == AE_SMOKE ? (u32)(q->age / m->life * (float)m->frames) : (u32)q->spin;
+        u32 f = m->kind == AE_FIRE || m->kind == AE_SMOKE || m->kind == AE_SPLASH ? (u32)(q->age / m->life * (float)m->frames) : (u32)q->spin;
         if (f >= m->frames) f = m->frames - 1u;
         memcpy(pos + o, q->p, 12);
-        *(u32 *)(col + o) = (a << 24) | (m->kind == AE_SMOKE ? 0xB0A8A0u : 0xFFFFFFu);
+        *(u32 *)(col + o) = (a << 24) | (m->kind == AE_SMOKE ? 0xB0A8A0u : m->kind >= AE_RAIN ? 0xC8D4E0u : 0xFFFFFFu);
         *(float *)(siz + o) = q->size;
         ((float *)(uv + o))[0] = (float)(f % m->cols) * cu;
         ((float *)(uv + o))[1] = (float)(f / m->cols) * cv;
@@ -1473,7 +1566,36 @@ static void ar_emit_tick(int ari, u32 step) {
                 if (m->kind == AE_FIRE) { q->size *= 1.004f; q->alpha = u < 0.15f ? u / 0.15f * 230.0f : (1.0f - u) / 0.85f * 230.0f; }
                 else if (m->kind == AE_SMOKE) { q->size *= 1.012f; q->alpha = u < 0.2f ? u / 0.2f * 110.0f : (1.0f - u) / 0.8f * 110.0f; }
                 else if (m->kind == AE_EMBER) { q->v[0] += ar_rnd(0.002f); q->v[2] += ar_rnd(0.002f); q->alpha = (1.0f - u) * 255.0f; }
+                else if (m->kind == AE_RAIN) { if (q->p[1] < CYF(0x00620F54u)) { *q = e->q[--e->n]; j--; continue; } }
+                else if (m->kind == AE_SPLASH) { q->size *= 1.01f; q->alpha = (1.0f - u) * 200.0f; }
                 else q->alpha = 140.0f + ar_rnd(60.0f);
+            }
+            if (m->kind == AE_RAIN || m->kind == AE_SPLASH) {
+                /* DA's weather rain (0xFE000: emitters 0x33 / 0x34 falling streaks, 0x35 splashes): drops in a box
+                 * (pts[0] = half width, height, half depth) between the camera and the fighters, splashes on the floor */
+                u32 co = *(u32 *)0x006217F8u;
+                if (co && CYU(co + 4u) != *(u32 *)0x006217FCu) co = 0;
+                if (!co || !ar_skel(0) || !ar_skel(1)) continue;
+                float c[3], fl = CYF(0x00620F54u);
+                for (int a = 0; a < 3; a += 2)
+                    c[a] = CYF(co + 0xA0u + 4u * a) + 0.4f * (0.5f * (CYF(ar_skel(0) + 0xA0u + 4u * a) + CYF(ar_skel(1) + 0xA0u + 4u * a)) - CYF(co + 0xA0u + 4u * a));
+                m->acc += m->rate;
+                while (m->acc >= 1.0f && e->n < RS_CG_MAX) {
+                    m->acc -= 1.0f;
+                    RsCgP *q = &e->q[e->n++];
+                    memset(q, 0, sizeof *q);
+                    q->p[0] = c[0] + ar_rnd(m->pts[0][0]); q->p[2] = c[2] + ar_rnd(m->pts[0][2]);
+                    q->size = m->size * (0.8f + 0.2f * (ar_rnd(1.0f) + 1.0f));
+                    if (m->kind == AE_RAIN) {
+                        q->p[1] = fl + m->pts[0][1] * (0.55f + 0.225f * (ar_rnd(1.0f) + 1.0f));
+                        q->v[0] = 0.015f; q->v[1] = -0.40f - 0.05f * (ar_rnd(1.0f) + 1.0f);
+                        q->alpha = 190.0f + ar_rnd(50.0f);
+                    } else {
+                        q->p[1] = fl + 0.03f;
+                        q->alpha = 200.0f;
+                    }
+                }
+                continue;
             }
             m->acc += m->rate;
             while (m->acc >= 1.0f) {
@@ -1735,13 +1857,40 @@ static void ar_intro_line(ArArena *ar, const char *ini, const char *s) {
     printf("[arena] intro %s: %u frames\n", path, ar->intro_n);
 }
 #define AR_INTRO_WAIT 24u
-static struct { u32 seen, on, saved, m[3], mid[3], vis; float t; } g_in;
+static struct { u32 seen, on, saved, m[3], mid[3], vis, held; float t; } g_in;
 /* "intro_sound = <bank> <event>...": sounds started with the intro */
+/* intro_script: the arena script's own intro functions (Armageddon's engine calls intro_cam_begin / intro_cam_end
+ * by name; Prison's binds its doors and the two Sektor figures to the NIS prison_into and plays it). Begin once per
+ * arena load when both fighters exist and the arena has been drawn a while; end once no cut-scene is playing. */
+static int mn_any_playing(void);
+static struct { u32 seen, st, vis, held, t; } g_is;
+static void ar_intro_script_tick(ArArena *ar, u32 obj, u32 step) {
+    if (!ar->is_begin) return;
+    if (g_is.seen != obj) {
+        if (!rs_fighter(0) || !rs_fighter(1) || !ar_skel(0) || !ar_skel(1)) return;
+        memset(&g_is, 0, sizeof g_is); g_is.seen = obj; g_is.st = 1u;
+        if (ar_dbg()) printf("[intro] arena load seen, script intro %u / %u\n", ar->is_begin, ar->is_end);
+    }
+    if (g_is.st == 1u) {
+        if (g_bridge && g_bridge->cmd3d_count > 20u) g_is.vis += step;
+        g_is.held += step;
+        if (g_is.vis <= 24u && g_is.held <= 120u) return;
+        ((void (*)(u32, u32))0x000341E0u)(0xC012u, ar->is_begin);
+        g_is.st = 2u;
+        if (ar_dbg()) printf("[intro] arena script function %u started\n", ar->is_begin);
+    } else if (g_is.st == 2u) {
+        g_is.t += step;
+        if (g_is.t < 4u || (mn_any_playing() && g_is.t < 900u)) return;
+        if (ar->is_end) ((void (*)(u32, u32))0x000341E0u)(0xC012u, ar->is_end);
+        g_is.st = 3u;
+        if (ar_dbg()) printf("[intro] arena script function %u started (after %u ticks)\n", ar->is_end, g_is.t);
+    }
+}
 static void ar_intro_tick(ArArena *ar, u32 obj, u32 step) {
     if (!ar->intro) return;
     if (g_in.seen != obj) {                             /* a new arena load: wait for both fighters, then play it */
         if (!rs_fighter(0) || !rs_fighter(1) || !ar_skel(0) || !ar_skel(1)) return;
-        g_in.seen = obj; g_in.on = 1u; g_in.t = 0.0f; g_in.vis = 0;
+        g_in.seen = obj; g_in.on = 1u; g_in.t = 0.0f; g_in.vis = 0; g_in.held = 0;
         u32 cp = *(u32 *)0x0046B8A8u;
         g_in.saved = cp ? CYU(cp + 0x30u) : 0u;
         for (u32 i = 0; i < 3u; i++) {
@@ -1756,7 +1905,8 @@ static void ar_intro_tick(ArArena *ar, u32 obj, u32 step) {
     if (!rs_fighter(0) || !rs_fighter(1)) { g_in.on = 0; return; }
     /* hold the first frame until the arena has been drawn for a while (loading screen, then the game's fade-in) */
     if (g_bridge && g_bridge->cmd3d_count > 20u) g_in.vis += step;
-    if (g_in.vis > AR_INTRO_WAIT) g_in.t += (float)step;
+    g_in.held += step;          /* the first shot may see few parts (Evil Tower's starts below the tower): 2 s at most */
+    if (g_in.vis > AR_INTRO_WAIT || g_in.held > 120u) g_in.t += (float)step;
     u32 f = (u32)g_in.t;
     if (ar_dbg() > 1 && g_bridge) printf("[intro] frame %u 3d %u vis %u t %.0f\n", g_bridge->frame_seq, g_bridge->cmd3d_count, g_in.vis, g_in.t);
     int end = f >= ar->intro_n;
@@ -1812,8 +1962,22 @@ static void ar_add(const char *path, u32 line) {
         if (g_ar_n < AR_MAX && ar_key(p, "trap", pl, sizeof pl)) ar_trap_line(&g_ar[g_ar_n], pl);
         if (g_ar_n < AR_MAX && ar_key(p, "trap_anim", pl, sizeof pl)) ar_trap_anims(&g_ar[g_ar_n], path, pl);
         if (g_ar_n < AR_MAX && ar_key(p, "intro", pl, sizeof pl)) ar_intro_line(&g_ar[g_ar_n], path, pl);
+        if (g_ar_n < AR_MAX && ar_key(p, "nis", pl, sizeof pl)) mn_line(g_ar_n, path, pl);
+        if (g_ar_n < AR_MAX && ar_key(p, "arena_anim", pl, sizeof pl)) {
+            const char *q = pl; float v = 0;
+            if (ar_num(&q, &v) && v >= 0 && v < 33) { while (*q == ' ' || *q == '\t') q++; g_ar[g_ar_n].bgnd[(u32)v] = ar_load_mka(path, q); }
+        }
+        if (g_ar_n < AR_MAX && ar_key(p, "drop_floors", pl, sizeof pl)) {
+            const char *q = pl; float v; ArArena *a = &g_ar[g_ar_n];
+            while (a->ndfl < 6u && ar_num(&q, &v)) a->dfl[a->ndfl++] = v;
+        }
         if (g_ar_n < AR_MAX && ar_key(p, "emit", pl, sizeof pl)) ar_emit_line((int)g_ar_n, pl);
         if (g_ar_n < AR_MAX && ar_key(p, "trap_head", pl, sizeof pl)) g_ar[g_ar_n].trap_head = pl[0] == '1';
+        if (g_ar_n < AR_MAX && ar_key(p, "fatality_hide", pl, sizeof pl)) { const char *q = pl; ar_num(&q, &g_ar[g_ar_n].fat_hide); }
+        if (g_ar_n < AR_MAX && ar_key(p, "intro_script", pl, sizeof pl)) {
+            const char *q = pl; float b = 0, e = 0;
+            if (ar_num(&q, &b)) { ar_num(&q, &e); g_ar[g_ar_n].is_begin = (u32)b; g_ar[g_ar_n].is_end = (u32)e; }
+        }
         if (g_ar_n < AR_MAX && ar_key(p, "intro_sound", pl, sizeof pl)) {
             ArArena *a = &g_ar[g_ar_n]; const char *q = pl; u32 n = 0;
             while (*q == ' ') q++;
@@ -1901,6 +2065,23 @@ static void ar_add(const char *path, u32 line) {
     printf("[arena] stage %u = %s (%s, %s)%s\n", id, name, file[0] ? file : pack, module, ar->data ? "" : ", no picture");
 }
 
+static u32 ar_drop_floors(float *f) {
+    ArArena *c = ar_cur();
+    if (!c) return 0;
+    for (u32 i = 0; i < c->ndfl; i++) f[i] = c->dfl[i];
+    return c->ndfl;
+}
+/* fill the arena anim table 0x6221E0 from the arena's arena_anim lines (the stage loader only fills it when the
+   arena data record names its anims section at load time, which a mod arena's record doesn't): count filled */
+static u32 ar_bgnd_fill(u32 id) {
+    ArArena *a = id >= AR_BASE && id < g_ar_end ? &g_ar[id - AR_BASE] : 0;
+    u32 n = 0;
+    if (!a) return 0;
+    for (u32 i = 0; i < 33u; i++) if (a->bgnd[i]) { *(u32 *)(0x006221E0u + 4u * i) = a->bgnd[i]; n++; }
+    return n;
+}
+static u32 ar_stage_pack(u32 id) { return id < AR_BASE + AR_MAX ? g_ar_stage[id * 4u] : 0u; }
+
 static int ar_byte(u32 at, u8 was, u8 now) {
     if (*(u8 *)at != was) { printf("[arena] code at %08X is not what was expected\n", at); return 0; }
     *(u8 *)at = now;
@@ -1910,6 +2091,8 @@ static void ar_dword(u32 at, u32 was, u32 now) {
     if (*(u32 *)at != was) { printf("[arena] code at %08X is not what was expected\n", at); return; }
     *(u32 *)at = now;
 }
+static void apply_gc_natives(void);   /* roster.inc.c: host natives (native 52 ops) */
+static void ma_grow_slots(void);
 static void apply_arenas(void) {
     const char *e = getenv("MKD_MOD_ARENAS");
     if (!e || !*e) return;
@@ -1942,4 +2125,6 @@ static void apply_arenas(void) {
     rs_patch_call(0x00025122u, (void *)ar_load_module);
     rs_patch_call(0x000254E2u, (void *)ar_loaded);
     rs_patch_call(0x000250DDu, (void *)ar_startup);
+    apply_gc_natives();
+    ma_grow_slots();
 }

@@ -4,6 +4,7 @@
 #include "../recomp/display_modes.h"
 #include "xiso_c.h"
 #include "../pc/mods.h"
+#include "launcher_pads.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -389,6 +390,8 @@ static GtkWidget *build_play_tab(void)
 /* ---------- Import tab ---------- */
 
 static void section(GtkWidget *box, const char *t);
+static void ct_fill(int p);
+static void bt_fill(void);
 static void fill_mod_list(int select);
 
 typedef struct { const char *mod, *label; } FxMod;
@@ -409,8 +412,12 @@ static const FxMod k_fx_mka[] = { {"mka_khameleon", "Khameleon"}, {"mka_blaze", 
 static bool fx_installed(const char *mod)
 {
     char p[1300];
-    snprintf(p, sizeof(p), "%s/mods/%s/roster.ini", lc_game_dir(), mod);
-    return g_file_test(p, G_FILE_TEST_EXISTS);
+    static const char *groups[] = { "", MODS_GROUP_DA "/", MODS_GROUP_MKA "/" };
+    for (size_t i = 0; i < G_N_ELEMENTS(groups); i++) {
+        snprintf(p, sizeof(p), "%s/mods/%s%s/roster.ini", lc_game_dir(), groups[i], mod);
+        if (g_file_test(p, G_FILE_TEST_EXISTS)) return true;
+    }
+    return false;
 }
 
 static void fx_refresh(void)
@@ -432,7 +439,7 @@ static void fx_refresh(void)
         g_string_append(m, "\n");
         any += n;
     }
-    if (any) g_string_append(m, "Character select: right stick (keyboard: Tab) for more pages.");
+    if (any) g_string_append(m, "Character select: L3 / R3 (keyboard: ` / Tab) for the previous / next page.");
     gtk_label_set_markup(GTK_LABEL(U.fx_have), m->str);
     g_string_free(m, TRUE);
     bool have = lc_have_game_files();
@@ -721,8 +728,14 @@ static gboolean on_focus_in(GtkWidget *w, GdkEvent *e, gpointer d)
     lc_load_settings(&t);
     if (t.widescreen == U.set.widescreen && t.fullscreen == U.set.fullscreen && t.res_w == U.set.res_w && t.res_h == U.set.res_h &&
         t.unlock_npcs == U.set.unlock_npcs && t.fatality_list == U.set.fatality_list &&
-        t.skip_intro == U.set.skip_intro && t.dump_textures == U.set.dump_textures && t.log_audio == U.set.log_audio)
+        t.skip_intro == U.set.skip_intro && t.dump_textures == U.set.dump_textures && t.log_audio == U.set.log_audio &&
+        !strcmp(t.dev[0], U.set.dev[0]) && !strcmp(t.dev[1], U.set.dev[1]) && !strcmp(t.btn, U.set.btn))
         return FALSE;
+    memcpy(U.set.btn, t.btn, sizeof t.btn);
+    bt_fill();
+    memcpy(U.set.dev, t.dev, sizeof t.dev);
+    memcpy(U.set.dev_name, t.dev_name, sizeof t.dev_name);
+    ct_fill(0); ct_fill(1);
     U.set.widescreen = t.widescreen; U.set.fullscreen = t.fullscreen; U.set.res_w = t.res_w; U.set.res_h = t.res_h;
     U.set.unlock_npcs = t.unlock_npcs; U.set.fatality_list = t.fatality_list;
     U.set.skip_intro = t.skip_intro; U.set.dump_textures = t.dump_textures; U.set.log_audio = t.log_audio;
@@ -815,7 +828,7 @@ static GtkWidget *build_settings_tab(void)
     section(box, "Character select");
     U.chk_npcs = add_check(box, "Unlock NPCs",
                            "Adds Onaga, Monster, Ghost and young Shujinko, then the hidden Deadly Alliance fighters (Jax, Raiden, "
-                           "Quan Chi, ...), to the extra character pages (right stick / Tab). Bosses may have rough edges. "
+                           "Quan Chi, ...), to the extra character pages (L3 / R3, keyboard ` / Tab). Bosses may have rough edges. "
                            "Same setting as GAME OPTIONS > CHEATS > UNLOCK NPCS in the game.");
     U.chk_arenas = add_check(box, "Custom arenas",
                              "Adds Bo' Rai Cho's School, the Dojo, the Katakombs, the Kamidogu Chamber, the Earthrealm Field and other arena mods to the arena list. "
@@ -954,9 +967,10 @@ static void on_mod_selected(GtkTreeSelection *sel, gpointer d)
     if (!m) { gtk_label_set_text(GTK_LABEL(U.desc), ""); return; }
     char code[400];
     code_line(m, code, sizeof(code));
-    char *a = g_markup_printf_escaped("<b>%s</b>%s%s\n%s\n<small>Folder: mods/%s</small>", m->name,
+    char *a = g_markup_printf_escaped("<b>%s</b>%s%s\n%s\n<small>Folder: mods/%s%s%s</small>", m->name,
                                       m->author[0] ? " by " : "", m->author,
-                                      m->description[0] ? m->description : "(no description)", m->id);
+                                      m->description[0] ? m->description : "(no description)",
+                                      m->group, m->group[0] ? "/" : "", m->id);
     char *t = g_strconcat(a, code[0] ? "\n" : "", code, NULL);
     g_free(a);
     gtk_label_set_markup(GTK_LABEL(U.desc), t);
@@ -1007,6 +1021,251 @@ static void on_open_guide(GtkWidget *b, gpointer d)
     char p[1200];
     snprintf(p, sizeof(p), "%s/mods/MODDING.md", lc_game_dir());
     open_uri_path(p);
+}
+
+
+/* ---- Controls tab: which device is Player 1 / Player 2 (= GAME OPTIONS > CONTROLLER in the game). The game
+ * and this tab share "p1_device" / "p2_device" in mkd_launcher.json. ---- */
+static struct {
+    GtkWidget *cmb[2], *det[2], *list, *hint, *btn, *btn_note;
+    char key[2][LP_MAX + 4][72];       /* the combo rows' device keys */
+    int rows[2];
+    int detect;                        /* 1 / 2 = waiting for a press for that player */
+    char sig[LP_MAX * 80];             /* connected controllers last time (rebuild the combos when it changes) */
+    LpPad pads[LP_MAX];
+    int npads;
+    bool sdl;
+} C;
+
+static void ct_save(void)
+{
+    set_status(lc_save_settings(&U.set) ? "Controls saved." : "Could not save mkd_launcher.json.");
+}
+static void ct_fill(int p)
+{
+    bool was = U.loading;
+    U.loading = true;
+    GtkComboBoxText *cb = GTK_COMBO_BOX_TEXT(C.cmb[p]);
+    gtk_combo_box_text_remove_all(cb);
+    int n = 0, sel = 0;
+    strcpy(C.key[p][n], "auto"); gtk_combo_box_text_append_text(cb, "Automatic"); n++;
+    strcpy(C.key[p][n], "keyboard"); gtk_combo_box_text_append_text(cb, "Keyboard"); n++;
+    for (int i = 0; i < C.npads; i++) {
+        snprintf(C.key[p][n], 72, "%s", C.pads[i].key);
+        gtk_combo_box_text_append_text(cb, C.pads[i].name);
+        n++;
+    }
+    for (int i = 0; i < n; i++) if (!strcmp(C.key[p][i], U.set.dev[p])) sel = i;
+    if (!sel && strcmp(U.set.dev[p], "auto") && U.set.dev[p][0]) {     /* chosen controller, unplugged */
+        char t[96];
+        snprintf(C.key[p][n], 72, "%s", U.set.dev[p]);
+        snprintf(t, sizeof t, "%s (unplugged)", U.set.dev_name[p][0] ? U.set.dev_name[p] : "Controller");
+        gtk_combo_box_text_append_text(cb, t);
+        sel = n++;
+    }
+    C.rows[p] = n;
+    gtk_combo_box_set_active(GTK_COMBO_BOX(C.cmb[p]), sel);
+    U.loading = was;
+}
+static void ct_set(int p, const char *key, const char *name)
+{
+    snprintf(U.set.dev[p], sizeof U.set.dev[p], "%s", key);
+    snprintf(U.set.dev_name[p], sizeof U.set.dev_name[p], "%s", name ? name : "");
+    for (char *c = U.set.dev_name[p]; *c; c++) if (*c == '"' || *c == '\\') *c = ' ';
+    if (!strcmp(U.set.dev[0], U.set.dev[1]) && strcmp(key, "auto")) {   /* the other player had it: he goes automatic */
+        int o = !p;
+        strcpy(U.set.dev[o], "auto"); U.set.dev_name[o][0] = 0;
+        ct_fill(o);
+    }
+    ct_fill(p);
+    ct_save();
+}
+/* button icons (GAME OPTIONS > CONTROLLER > BUTTON ICONS in game): Xbox, PS2 or GameCube pictures, built in */
+static const char *const k_bt_keys[4] = { "auto", "xbox", "ps2", "gamecube" };
+static void bt_fill(void)
+{
+    if (!C.btn) return;
+    int sel = 0;
+    for (int i = 0; i < 4; i++) if (!strcmp(U.set.btn, k_bt_keys[i])) sel = i;
+    bool was = U.loading;
+    U.loading = true;
+    gtk_combo_box_set_active(GTK_COMBO_BOX(C.btn), sel);
+    U.loading = was;
+    gtk_label_set_markup(GTK_LABEL(C.btn_note), "<small>The button pictures in menus, help texts and move lists. Automatic: "
+        "the icons of Player 1's controller type (PlayStation or GameCube / Nintendo pads; anything else and the keyboard "
+        "show Xbox icons). In the game: GAME OPTIONS \xe2\x86\x92 CONTROLLER (top of the screen).</small>");
+}
+static void on_bt_changed(GtkComboBox *c, gpointer d)
+{
+    (void)d;
+    int i = gtk_combo_box_get_active(c);
+    if (U.loading || i < 0 || i > 3) return;
+    snprintf(U.set.btn, sizeof U.set.btn, "%s", k_bt_keys[i]);
+    set_status(lc_save_settings(&U.set) ? "Controls saved." : "Could not save mkd_launcher.json.");
+}
+
+static void on_ct_changed(GtkComboBox *c, gpointer d)
+{
+    int p = GPOINTER_TO_INT(d), i = gtk_combo_box_get_active(c);
+    if (U.loading || i < 0 || i >= C.rows[p]) return;
+    const char *name = "";
+    for (int k = 0; k < C.npads; k++) if (!strcmp(C.pads[k].key, C.key[p][i])) name = C.pads[k].name;
+    if (i >= 2 && !*name) name = U.set.dev_name[p];
+    char key[72];
+    snprintf(key, sizeof key, "%s", C.key[p][i]);
+    ct_set(p, key, name);
+}
+static void ct_detect_end(void)
+{
+    for (int p = 0; p < 2; p++) gtk_button_set_label(GTK_BUTTON(C.det[p]), "Detect");
+    C.detect = 0;
+}
+static void on_ct_detect(GtkButton *b, gpointer d)
+{
+    (void)b;
+    int p = GPOINTER_TO_INT(d);
+    if (C.detect == p + 1) { ct_detect_end(); set_status(""); return; }
+    ct_detect_end();
+    C.detect = p + 1;
+    gtk_button_set_label(GTK_BUTTON(C.det[p]), "Press a button...");
+    char m[120];
+    snprintf(m, sizeof m, "Player %d: press any button on a controller, or a key on the keyboard.", p + 1);
+    set_status(m);
+}
+static void on_ct_swap(GtkButton *b, gpointer d)
+{
+    (void)b; (void)d;
+    char k[72], n[64];
+    memcpy(k, U.set.dev[0], sizeof k); memcpy(n, U.set.dev_name[0], sizeof n);
+    memcpy(U.set.dev[0], U.set.dev[1], sizeof k); memcpy(U.set.dev_name[0], U.set.dev_name[1], sizeof n);
+    memcpy(U.set.dev[1], k, sizeof k); memcpy(U.set.dev_name[1], n, sizeof n);
+    ct_fill(0); ct_fill(1);
+    ct_save();
+}
+static gboolean on_ct_key(GtkWidget *w, GdkEventKey *e, gpointer d)
+{
+    (void)w; (void)e; (void)d;
+    if (!C.detect) return FALSE;
+    int p = C.detect - 1;
+    ct_detect_end();
+    ct_set(p, "keyboard", "");
+    set_status(p ? "Player 2 = keyboard." : "Player 1 = keyboard.");
+    return TRUE;
+}
+static gboolean ct_tick(gpointer d)
+{
+    (void)d;
+    if (!C.sdl) return G_SOURCE_REMOVE;
+    static bool held[LP_MAX];
+    LpPad now[LP_MAX];
+    int n = lp_poll(now);
+    char sig[sizeof C.sig] = "";
+    for (int i = 0; i < n; i++) { strcat(sig, now[i].key); strcat(sig, now[i].name); strcat(sig, ";"); }
+    memcpy(C.pads, now, sizeof now);
+    C.npads = n;
+    if (strcmp(sig, C.sig)) {                 /* plugged in / out: new lists */
+        strcpy(C.sig, sig);
+        memset(held, 1, sizeof held);          /* a button already held doesn't count as a press */
+        for (int p = 0; p < 2; p++) {
+            gboolean open = FALSE;
+            g_object_get(C.cmb[p], "popup-shown", &open, NULL);
+            if (!open) ct_fill(p);
+        }
+    }
+    /* the list: every controller, lit while one of its buttons is held */
+    GString *m = g_string_new(NULL);
+    if (!n) g_string_append(m, "<i>No controllers connected.</i>");
+    for (int i = 0; i < n; i++) {
+        char *e = g_markup_escape_text(now[i].name, -1);
+        const char *who = !strcmp(now[i].key, U.set.dev[0]) ? "  (Player 1)" : !strcmp(now[i].key, U.set.dev[1]) ? "  (Player 2)" : "";
+        if (now[i].pressed) g_string_append_printf(m, "<b><span foreground=\"#3a3\">\xe2\x97\x8f %s%s</span></b>\n", e, who);
+        else g_string_append_printf(m, "\xe2\x97\x8b %s%s\n", e, who);
+        g_free(e);
+    }
+    if (strcmp(gtk_label_get_label(GTK_LABEL(C.list)), m->str)) gtk_label_set_markup(GTK_LABEL(C.list), m->str);
+    g_string_free(m, TRUE);
+    for (int i = 0; i < n; i++) {
+        if (now[i].pressed && !held[i] && C.detect) {
+            int p = C.detect - 1;
+            char msg[120];
+            ct_detect_end();
+            ct_set(p, now[i].key, now[i].name);
+            snprintf(msg, sizeof msg, "Player %d = %s.", p + 1, now[i].name);
+            set_status(msg);
+        }
+        held[i] = now[i].pressed;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static GtkWidget *build_controls_tab(void)
+{
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    gtk_container_set_border_width(GTK_CONTAINER(box), 12);
+    section(box, "Players");
+    GtkWidget *grid = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+    for (int p = 0; p < 2; p++) {
+        GtkWidget *l = gtk_label_new(p ? "Player 2" : "Player 1");
+        gtk_label_set_xalign(GTK_LABEL(l), 0);
+        C.cmb[p] = gtk_combo_box_text_new();
+        gtk_widget_set_hexpand(C.cmb[p], TRUE);
+        g_signal_connect(C.cmb[p], "changed", G_CALLBACK(on_ct_changed), GINT_TO_POINTER(p));
+        C.det[p] = gtk_button_new_with_label("Detect");
+        gtk_widget_set_tooltip_text(C.det[p], "Click, then press a button on the controller (or a key) this player uses");
+        g_signal_connect(C.det[p], "clicked", G_CALLBACK(on_ct_detect), GINT_TO_POINTER(p));
+        gtk_grid_attach(GTK_GRID(grid), l, 0, p, 1, 1);
+        gtk_grid_attach(GTK_GRID(grid), C.cmb[p], 1, p, 1, 1);
+        gtk_grid_attach(GTK_GRID(grid), C.det[p], 2, p, 1, 1);
+    }
+    gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+    GtkWidget *sw = gtk_button_new_with_label("Swap players");
+    gtk_widget_set_halign(sw, GTK_ALIGN_START);
+    g_signal_connect(sw, "clicked", G_CALLBACK(on_ct_swap), NULL);
+    gtk_box_pack_start(GTK_BOX(box), sw, FALSE, FALSE, 0);
+    C.hint = gtk_label_new(NULL);
+    gtk_label_set_markup(GTK_LABEL(C.hint), "<small>Automatic: with no controller the keyboard is Player 1; with one controller it is "
+        "Player 1 and the keyboard Player 2; with two or more the controllers play in the order they were plugged in. "
+        "A chosen controller that is unplugged counts as Automatic until it is back. "
+        "In the game: GAME OPTIONS \xe2\x86\x92 CONTROLLER (top of the screen).</small>");
+    gtk_label_set_xalign(GTK_LABEL(C.hint), 0);
+    gtk_label_set_line_wrap(GTK_LABEL(C.hint), TRUE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(C.hint), "dim-label");
+    gtk_box_pack_start(GTK_BOX(box), C.hint, FALSE, FALSE, 0);
+    section(box, "Button icons");
+    C.btn = gtk_combo_box_text_new();
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(C.btn), "Automatic (by controller)");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(C.btn), "Xbox");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(C.btn), "PlayStation 2");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(C.btn), "GameCube");
+    gtk_widget_set_halign(C.btn, GTK_ALIGN_START);
+    g_signal_connect(C.btn, "changed", G_CALLBACK(on_bt_changed), NULL);
+    gtk_box_pack_start(GTK_BOX(box), C.btn, FALSE, FALSE, 0);
+    C.btn_note = gtk_label_new(NULL);
+    gtk_label_set_xalign(GTK_LABEL(C.btn_note), 0);
+    gtk_label_set_line_wrap(GTK_LABEL(C.btn_note), TRUE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(C.btn_note), "dim-label");
+    gtk_box_pack_start(GTK_BOX(box), C.btn_note, FALSE, FALSE, 0);
+    bt_fill();
+    section(box, "Connected controllers (press a button to see which one it is)");
+    C.list = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(C.list), 0);
+    gtk_label_set_yalign(GTK_LABEL(C.list), 0);
+    gtk_widget_set_margin_start(C.list, 8);
+    gtk_box_pack_start(GTK_BOX(box), C.list, FALSE, FALSE, 0);
+    C.sdl = lp_init();
+    ct_fill(0); ct_fill(1);
+    if (!C.sdl) {
+        gtk_label_set_markup(GTK_LABEL(C.list), "<i>Controllers can't be listed here (the SDL2 library next to the launcher "
+                             "was not found). Automatic and Keyboard still work.</i>");
+        gtk_widget_set_sensitive(C.det[0], FALSE);
+        gtk_widget_set_sensitive(C.det[1], FALSE);
+    } else {
+        ct_tick(NULL);
+        g_timeout_add(40, ct_tick, NULL);
+    }
+    return box;
 }
 
 static GtkWidget *build_mods_tab(void)
@@ -1175,10 +1434,12 @@ int main(int argc, char **argv)
     gtk_window_set_default_size(GTK_WINDOW(U.win), 680, 470);
     g_signal_connect(U.win, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(U.win, "focus-in-event", G_CALLBACK(on_focus_in), NULL);
+    g_signal_connect(U.win, "key-press-event", G_CALLBACK(on_ct_key), NULL);
 
     U.nb = gtk_notebook_new();
     gtk_notebook_append_page(GTK_NOTEBOOK(U.nb), build_play_tab(), gtk_label_new("Play"));
     gtk_notebook_append_page(GTK_NOTEBOOK(U.nb), build_settings_tab(), gtk_label_new("Settings"));
+    gtk_notebook_append_page(GTK_NOTEBOOK(U.nb), build_controls_tab(), gtk_label_new("Controls"));
     gtk_notebook_append_page(GTK_NOTEBOOK(U.nb), build_mods_tab(), gtk_label_new("Mods"));
     gtk_notebook_append_page(GTK_NOTEBOOK(U.nb), build_fighters_tab(), gtk_label_new("Import"));
     gtk_container_add(GTK_CONTAINER(U.win), U.nb);

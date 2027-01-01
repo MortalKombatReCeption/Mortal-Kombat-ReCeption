@@ -190,6 +190,19 @@ def mk_ext(mat_raw):
     return None
 
 
+def mk_or_id(mat_raw, bits):
+    """OR bits into the MK material extension's head word 1 (material id | flags). 0x400 = the material
+    belongs to the sidekick half of a two-character body (Noob-Smoke: FUN_00170000 shows/hides by it)."""
+    out = bytearray(mat_raw)
+    t, sz, v = struct.unpack_from("<3I", out, 0)
+    for ct, co, csz, cv in mkda_rw.chunks(out, 12, 12 + sz):
+        if ct == 0x03:
+            for et, eo, esz, ev in mkda_rw.chunks(out, co, co + csz):
+                if et == 0x895303:
+                    struct.pack_into("<I", out, eo + 4, struct.unpack_from("<I", out, eo + 4)[0] | bits)
+    return bytes(out)
+
+
 # MK material extension tails as Midway ships them on the Xbox (colour, f32 gloss, 0, render type)
 XBOX_TAIL_STUMP = bytes.fromhex("7f7f7fff000000000000000000020000")
 XBOX_TAIL_SKIN = bytes.fromhex("ffffffff0000a0410000000000020000")
@@ -617,6 +630,8 @@ def build_item(template_item, src_item, tex_map=None, log=print, src_skeleton=Fa
         for mi, strip in g.meshes:
             m = g.mats[mi]
             key = (tex_map or {}).get(m["tex"], m["tex"]) if m["tex"] else "#" + m["color"].hex()
+            if m.get("partner"):
+                key += "\0partner"      # sidekick half: own material even with the same picture
             if getattr(g, "keep_materials", False):
                 # one output material per source material (GameCube source: each carries its own
                 # MK material id / flags, e.g. the hidden dismemberment stump caps)
@@ -750,6 +765,8 @@ def build_item(template_item, src_item, tex_map=None, log=print, src_skeleton=Fa
         raw = set_bone_list(raw, lst)
         if key in mat_src:
             raw = copy_mk_ext(raw, mat_src[key]["raw"], "stump" in name.lower())
+        if "\0partner" in key:
+            raw = mk_or_id(raw, 0x400)
         mchunks.append(raw)
     mlist = material_list(mchunks)
 

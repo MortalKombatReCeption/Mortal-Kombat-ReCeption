@@ -34,8 +34,8 @@ static void ar_tick(void);
  */
 
 #define RS_ORIG_N   41u
-#define RS_MAX_NEW  64u           /* ids 42..105; the unlock masks end at 63: rs_locked */
-#define RS_IDS      112u          /* size of the per-fighter arrays */
+#define RS_MAX_NEW  128u          /* ids 42..169 (Dec 31: 38 more Armageddon fighters); the unlock masks end at 63: rs_locked */
+#define RS_IDS      176u          /* size of the per-fighter arrays */
 #define RS_NONE     41u           /* the game's own "no fighter / pick random" marker */
 #define RS_TABLE    0x003F89E0u
 #define RS_MAX_SPECIAL 16u
@@ -63,6 +63,16 @@ static u16 g_rs_aswap_pend[64][2];
 static u32 g_rs_aswap_npend;
 static int  g_rs_win[RS_IDS];                  /* "<name> wins" call: mod sound index (mods/x/audio/da_wins/<n>) + 1, 0 = the pack's own */
 static int  g_rs_voice[RS_IDS];                /* select-screen name: mod sound index (mods/x/audio/da_names/<n>) + 1, 0 = none */
+static u16  g_rs_vbase2[RS_IDS];               /* sidekick fighters: voice set of the second character (roster partner_voice_base) */
+static u8   g_rs_pstyle[RS_IDS];               /* sidekick fighters: style slots (bit k = slot k) of the second character */
+static u8   g_rs_pair[RS_IDS];                 /* roster `sidekick = 1`: two characters in one fighter (docs/TAG_FIGHTERS.md);
+                                                * 2 = its fatality table has 6 records (records 4-6 = the second character's) */
+/* the second character is the active one: fighter +0x708 = sidekick exists, +0x704 = which is out */
+static int rs_partner_active(u32 fighter) {
+    if (!fighter) return 0;
+    u32 id = *(volatile u32 *)(fighter + 0x1ACu);
+    return id < 176u && g_rs_pair[id] && *(volatile u32 *)(fighter + 0x704u);
+}
 static u16  g_rs_vbase[RS_IDS];                /* fighter voice set: mod sound id of voice index 0 (roster voice_base), 0 = game's */
 
 /* [sounds] number parsing: decimal / 0x hex integer, simple float */
@@ -97,7 +107,7 @@ static void rs_add_sound(const char *s) {
     float gain = 1.0f;
     const char *c = rs_numx(s, &id);
     while (*c && *c != '=') c++;
-    if (*c != '=' || id < 0x2000u || (id >= 0x7000u && id < 0x7200u) || id >= 0x8000u || g_rs_snd_n >= RS_SND_MAX) return;
+    if (*c != '=' || id < 0x2000u || (id >= 0x7000u && id < 0x7200u) || id >= 0x10000u || g_rs_snd_n >= RS_SND_MAX) return;
     c++;
     while (*c == ' ' || *c == '\t') c++;
     char bank[24];
@@ -139,7 +149,15 @@ static u32 rs_plyr_snd_req(u32 obj, int idx) {
         v = *(volatile u8 *)0x003FDBD4u;
         if (v == 0x16) add = *(volatile u32 *)0x00472454u ? 0 : 92;
     }
+    { static int d = -1; if (d < 0) d = getenv("MKD_DBG_SOUND") != 0;
+      if (d) printf("[voice] plyr_snd_req obj %08X idx %d -> fighter id %d set %d (P1 %08X P2 %08X)\n", obj, idx, (int)id, v,
+                    *(volatile u32 *)0x0062101Cu, *(volatile u32 *)0x00621088u); }
     typedef u32 (*play_fn)(int);
+    /* Armageddon-only clips (92+, asked for by converted Armageddon arena scripts, e.g. Prison's fan toss 0x41 -> 99):
+       a fighter without that clip (Deception's own, Deadly Alliance imports) gets Deception's falling scream 70 */
+    if (idx >= 92 && !(id < RS_IDS && g_rs_vbase[id] && rs_snd_find((int)g_rs_vbase[id] + 0x1C0 + idx - 92) >= 0)) idx = 70;
+    if (id < RS_IDS && g_rs_vbase2[id] && rs_partner_active(obj))
+        return ((play_fn)0x001B6F70u)((int)g_rs_vbase2[id] + (idx < 92 ? idx : 0x1C0 + idx - 92));
     if (id < RS_IDS && g_rs_vbase[id]) return ((play_fn)0x001B6F70u)((int)g_rs_vbase[id] + (idx < 92 ? idx : 0x1C0 + idx - 92));
     if (v < 0 || v >= 26 || idx >= 92) return 0;
     return ((play_fn)0x001B6F70u)((int)*(volatile u32 *)(0x003FC428u + (u32)v * 4u) + idx + add);
@@ -2582,7 +2600,16 @@ static void rs_paired_place(int p, const u32 *a)
     if ((CYU(me + 8u) ^ CYU(v + 8u)) & 0x20000u) CYU(v + 8u) ^= 0x20000u;
     CYU(v + 8u) |= 9u;
     CYU(me + 8u) |= 1u;
-    if (rs_dbg_special()) printf("[fatality] victim placed %.2f m in front (mirror %u)\n", dist, (CYU(me + 8u) >> 17) & 1u);
+    /* args 2 / 3 (tools from Dec 31): the clip's frame-0 root (pelvis) height of the victim / performer, m above
+     * the floor. The game starts each body at its current height and only adds the root track's changes from
+     * frame 0, so a clip starting with the victim on the floor (lying, gets up, then the move) had
+     * it ~0.9 m up in the air all through. */
+    u32 argc = a[-1] & 0xFFFFu;
+    float floor_y = CYF(0x00620F54u), h;
+    if (argc >= 3u) { memcpy(&h, a + 2, 4); if (h > -1.0f && h < 4.0f) CYF(v + 0xA4u) = floor_y + h; }
+    if (argc >= 4u) { memcpy(&h, a + 3, 4); if (h > -1.0f && h < 4.0f) CYF(me + 0xA4u) = floor_y + h; }
+    if (rs_dbg_special()) printf("[fatality] victim placed %.2f m in front (mirror %u), heights %.3f / %.3f\n", dist,
+                                 (CYU(me + 8u) >> 17) & 1u, CYF(v + 0xA4u), CYF(me + 0xA4u));
 }
 
 /* native 52 op 0xF3 (custom grabs, tools/editor/custom_grab.py): a throw whose 2-person animation comes from a
@@ -4521,6 +4548,9 @@ static void apply_attack_shapes(void)
 static void apply_gc_natives(void)
 {
     volatile u32 *tab = (volatile u32 *)0x003F9CF0u;
+    static int done;
+    if (done) return;           /* also called by apply_arenas (converted Armageddon arena scripts use native 52) */
+    done = 1;
     if (tab[6] != 0x0016FC20u) { printf("[roster] native 7 is not the empty function, GC natives not installed\n"); return; }
     tab[6] = (u32)rs_nat_set_flipped_bones;
     if (tab[7] == 0x0016FC20u) tab[7] = (u32)rs_nat_reset_fake_bone_matcher;
@@ -4726,7 +4756,8 @@ static u32 rs_add_fighter(const char *ini_path, const char *name, u32 base, cons
 static u32 g_rs_sp_lim[RS_IDS][4];           /* same without `taunt` entries (used once 3 taunts are done) */
 static u32 g_rs_air[RS_IDS][4];              /* air specials (roster `air =`), checked while jumping */
 static u32 g_rs_hk[RS_IDS][4];               /* hara-kiri inputs (roster `harakiri =`), checked while dizzy */
-static int g_rs_build_air;
+static int g_rs_build_air, g_rs_build_partner;
+static u32 g_rs_sp2[RS_IDS][4], g_rs_air2[RS_IDS][4], g_rs_hk2[RS_IDS][4];   /* the second character's (partner_special ...) */
 static u32 g_rs_sp[RS_IDS][4];               /* game-arena table per fighter id and button, 0 = none
                                           * (ids 30-40 too: handlers 1-3 switch only on ids 0-29;
                                           * handler 4 (B) still switches on 3-33, apply_specials points its 30-33 here) */
@@ -4762,6 +4793,9 @@ static void rs_build_specials(u32 id, const char *fname, char sp[][96], u32 n) {
     u32 nw[4] = {0, 0, 0, 0}, nl[4] = {0, 0, 0, 0}, ntaunt = 0;
     for (u32 i = 0; i < n; i++) {
         const char *p = sp[i];
+        int partner = p[0] == '%';                          /* '%' = the second character's (sidekick fighters) */
+        if (partner) p++;
+        if (partner != g_rs_build_partner) continue;
         int air = p[0] == '^' ? 1 : p[0] == '~' ? 2 : 0;    /* '^' air special, '~' hara-kiri */
         if (air) p++;
         if (air != g_rs_build_air) continue;
@@ -4809,15 +4843,17 @@ static void rs_build_specials(u32 id, const char *fname, char sp[][96], u32 n) {
         nw[btn - 1] = k;
         if (air == 2) printf("[roster] %s: hara-kiri on button %u, %u inputs\n", fname, btn, nd);
         else if (fatal) printf("[roster] %s: fatality %u on button %u, %u inputs\n", fname, func, btn, nd);
-        else printf("[roster] %s: %s on button %u -> main module function #%u, %u inputs\n", fname, g_rs_build_air ? "air special" : "special", btn, func, nd);
+        else printf("[roster] %s: %s%s on button %u -> main module function #%u, %u inputs\n", fname, g_rs_build_partner ? "second character's " : "",
+                    g_rs_build_air ? "air special" : "special", btn, func, nd);
     }
     for (u32 b = 0; b < 4; b++) {
         if (!nw[b]) continue;
         u32 *t = (u32 *)game_alloc((nw[b] + 1) * 4u, 16u);
         for (u32 j = 0; j < nw[b]; j++) t[j] = words[b][j];
         t[nw[b]] = 0xFFFFFFFFu;
-        if (id < RS_IDS) (g_rs_build_air == 2 ? g_rs_hk : g_rs_build_air ? g_rs_air : g_rs_sp)[id][b] = (u32)t;
-        if (ntaunt && id < RS_IDS && !g_rs_build_air) {
+        if (id < RS_IDS && g_rs_build_partner) (g_rs_build_air == 2 ? g_rs_hk2 : g_rs_build_air ? g_rs_air2 : g_rs_sp2)[id][b] = (u32)t;
+        else if (id < RS_IDS) (g_rs_build_air == 2 ? g_rs_hk : g_rs_build_air ? g_rs_air : g_rs_sp)[id][b] = (u32)t;
+        if (ntaunt && id < RS_IDS && !g_rs_build_air && !g_rs_build_partner) {
             u32 *l = (u32 *)game_alloc((nl[b] + 1) * 4u, 16u);
             for (u32 j = 0; j < nl[b]; j++) l[j] = lim[b][j];
             l[nl[b]] = 0xFFFFFFFFu;
@@ -4838,6 +4874,7 @@ __attribute__((used)) static u32 rs_special_table(u32 button) {
         logged++;
         printf("[special] fighter %u button %u table %08X\n", id, button, g_rs_sp[id][button - 1]);
     }
+    if (rs_partner_active(fighter)) return g_rs_sp2[id][button - 1];   /* the second character's own moves */
     if (g_rs_sp_lim[id][button - 1]) {
         int p = rs_cur_player(fighter);
         if (p < 0) p = rs_cur_player(*(volatile u32 *)0x005FE9DCu);
@@ -4887,12 +4924,14 @@ __attribute__((used)) static u32 rs_hk_check(void) {
     if (!fighter) return 0;
     u32 id = *(u32 *)(fighter + 0x1ACu);
     { static u32 n; if (getenv("MKD_DBG_SPECIAL") && (n++ % 60u) == 0u) printf("[harakiri] dizzy check, fighter %u\n", id); }
-    if (id >= RS_IDS || !(g_rs_hk[id][0] | g_rs_hk[id][1] | g_rs_hk[id][2] | g_rs_hk[id][3])) return 0;
+    if (id >= RS_IDS) return 0;
+    u32 (*hk)[4] = rs_partner_active(fighter) ? g_rs_hk2 : g_rs_hk;
+    if (!(hk[id][0] | hk[id][1] | hk[id][2] | hk[id][3])) return g_rs_pair[id] ? 1 : 0;
     static const u32 ev[4] = { 7u, 4u, 6u, 5u };
     for (u32 b = 0; b < 4; b++)
-        if (g_rs_hk[id][b] && ((u32 (*)(u32))0x00070610u)(ev[b])) {
-            if (getenv("MKD_DBG_SPECIAL")) printf("[harakiri] fighter %u button %u: table %08X\n", id, b + 1, g_rs_hk[id][b]);
-            ((void (*)(u32))0x0008AF10u)(g_rs_hk[id][b]);
+        if (hk[id][b] && ((u32 (*)(u32))0x00070610u)(ev[b])) {
+            if (getenv("MKD_DBG_SPECIAL")) printf("[harakiri] fighter %u button %u: table %08X\n", id, b + 1, hk[id][b]);
+            ((void (*)(u32))0x0008AF10u)(hk[id][b]);
             break;
         }
     return 1;
@@ -4913,9 +4952,217 @@ __asm__(
     "1: ret\n"
     ".att_syntax prefix\n"
 );
+/* Sidekick fighters (roster `sidekick =`). The leaving body's exit FUN_0016AC30 plays main anim slot 0 / 11
+ * (Noob-Smoke's SS_smoke_1_into / BI_male_2); a mod pair has its own specials there or nothing, so for
+ * those ids the body is just hidden (0x130500). Returns a float like the original (the caller pops it). */
+__attribute__((used)) static u32 rs_sk_exit(u32 f) ASM_NAME(rs_sk_exit);
+__attribute__((used)) static u32 rs_sk_exit(u32 f) {
+    u32 id = f ? *(volatile u32 *)(f + 0x1ACu) : 0xFFFFFFFFu;
+    if (id >= RS_IDS || !g_rs_pair[id]) return 0;
+    u32 o = *(volatile u32 *)(f + 0x6F4u);
+    if (o && *(volatile u32 *)(o + 4u) == *(volatile u32 *)(f + 0x6F8u)) ((void (*)(u32))0x00130500u)(o);
+    if (getenv("MKD_DBG_SPECIAL")) printf("[sidekick] fighter %u: other character out (%s active)\n", id,
+                                         *(volatile u32 *)(f + 0x704u) ? "second" : "first");
+    return 1;
+}
+void rs_sk_exit_stub(void) ASM_NAME(rs_sk_exit_stub);
+__asm__(
+    ".intel_syntax noprefix\n"
+    "rs_sk_exit_stub:\n"                 /* replaces 0x16AC30: push ebp; mov ebp, esp; sub esp, 0x24 */
+    "pushad\n"
+    "push dword ptr [esp + 36]\n"
+    "call rs_sk_exit\n"
+    "add esp, 4\n"
+    "test eax, eax\n"
+    "popad\n"
+    "jnz 1f\n"
+    "push ebp\n"
+    "mov ebp, esp\n"
+    "sub esp, 0x24\n"
+    XJMP("0x0016ac36")
+    "1: fld1\n"
+    "ret\n"
+    ".att_syntax prefix\n"
+);
+/* Noob-Smoke's round intro / partner entrance FUN_001442C0 (process 0xC028 / 0xC029, started from 0x14424A /
+ * 0x14428D) shows the sidekick, plays main anim slot 0 on it and waits for a frame of that anim before hiding it;
+ * on a mod pair slot 0 is one of its own moves (or nothing), the wait never ended and the second character stood
+ * next to the first one all fight (Arcade). For mod pairs the process just hides it. */
+__attribute__((used)) static u32 rs_sk_intro(void) ASM_NAME(rs_sk_intro);
+__attribute__((used)) static u32 rs_sk_intro(void) {
+    u32 pr = *(volatile u32 *)0x005FF3D8u, f = pr ? *(volatile u32 *)(pr + 8u) : 0u;
+    u32 id = f ? *(volatile u32 *)(f + 0x1ACu) : 0xFFFFFFFFu;
+    if (id >= RS_IDS || !g_rs_pair[id]) return 0;
+    u32 o = *(volatile u32 *)(f + 0x6F4u);
+    if (o && *(volatile u32 *)(o + 4u) == *(volatile u32 *)(f + 0x6F8u)) ((void (*)(u32))0x00130500u)(o);
+    if (getenv("MKD_DBG_SPECIAL")) printf("[sidekick] fighter %u: intro, other character hidden\n", id);
+    return 1;
+}
+void rs_sk_intro_stub(void) ASM_NAME(rs_sk_intro_stub);
+__asm__(
+    ".intel_syntax noprefix\n"
+    "rs_sk_intro_stub:\n"                /* replaces 0x1442C0: push ebp; mov ebp, esp; sub esp, 0xb0 */
+    "pushad\n"
+    "call rs_sk_intro\n"
+    "test eax, eax\n"
+    "popad\n"
+    "jnz 1f\n"
+    "push ebp\n"
+    "mov ebp, esp\n"
+    "sub esp, 0xb0\n"
+    XJMP("0x001442c9")
+    "1: fld dword ptr [0x00380b04]\n"    /* the value the process returns when it is done */
+    "ret\n"
+    ".att_syntax prefix\n"
+);
+/* records 4-6 of a 6-record *_fat_data_tbl belong to the second character: player data +0x84 is pointed
+ * at them while it is out (fatality start 0x77040 / 0x77220 / hara-kiri 0x77400 read +0x84) */
+/* show one character of a pair body: like FUN_00170000(obj, which), but only by the partner bit 0x400 (it also
+ * always hid materials whose id ends in 6-9 as dismemberment caps; editor bodies take the base fighter's ids per
+ * picture slot, so the second character's shirt front with the belt slot's id 0x92 was never drawn: user report Dec 31).
+ * Real caps (the base's stump material) keep the flag the game gives them. which = 1 first, 0 partner. */
+static void rs_show_half(u32 obj, u32 which) {
+    u32 clump = *(volatile u32 *)(obj + 0x18u);
+    if (!clump) return;
+    u32 head = clump + 8u, offf = CYU(0x003F5E04u), offx = CYU(0x0045DF50u);
+    int guard = 0;
+    for (u32 n = *(volatile u32 *)head; n && n != head && guard < 64; n = *(volatile u32 *)n, guard++) {
+        u32 geo = *(volatile u32 *)(n - 40u);
+        if (!geo) continue;
+        u32 cnt = *(volatile u32 *)(geo + 0x24u), list = *(volatile u32 *)(geo + 0x20u);
+        for (u32 k = 0; k < cnt && k < 256u; k++) {
+            u32 mat = *(volatile u32 *)(list + 4u * k);
+            if (!mat) continue;
+            u32 id = *(volatile u32 *)(mat + offf);
+            if ((id & 0xBFFu) % 10u > 5u && (id & 0x400u) == 0u) continue;   /* first character: caps as the game has them */
+            int partner = (id & 0x400u) != 0u;
+            volatile u32 *fl = (volatile u32 *)(mat + offx + 0x2Cu);
+            if (partner == (which == 0u)) *fl &= ~1u; else *fl |= 1u;
+        }
+    }
+}
+static void rs_sk_tick(void) {
+    static u32 pd0[2], tab0[2], mo0[2];
+    for (int p = 0; p < 2; p++) {
+        u32 f = rs_fighter(p);
+        u32 id = f ? *(volatile u32 *)(f + 0x1ACu) : 0xFFFFFFFFu;
+        if (id >= RS_IDS || !g_rs_pair[id]) { pd0[p] = 0; mo0[p] = 0; continue; }
+        /* Which character is out follows the style slot (roster partner_styles): the one body shows that
+         * character's materials (FUN_00170000(obj, 1) = the first one's, 0 = the partner's, bit 0x400). No
+         * engine sidekick (Dec 31: the pack's player data no longer claims one): the engine's Noob-Smoke swap
+         * traded two bodies, ran the partner in from off-screen and slid the new character back (reaction
+         * 0x7C, natives 715-717), user report "he just walks off screen". */
+        u32 rec = *(volatile u32 *)(f + 0x18u), mo = rec ? *(volatile u32 *)(rec + 0x5Cu) : 0u;
+        int slot = (int)*(volatile u32 *)(f + 0x2D8u);
+        if (mo && slot >= 0 && slot <= 2) {
+            u32 want = (g_rs_pstyle[id] >> slot) & 1u;
+            if (mo != mo0[p] || (*(volatile u32 *)(f + 0x704u) ? 1u : 0u) != want) {
+                if (mo == mo0[p]) {
+                    ((void (*)(int))0x001B6F70u)(0xDF0);          /* Noob-Smoke's swap sound */
+                    if (getenv("MKD_DBG_SPECIAL")) printf("[sidekick] fighter %u: style %d -> %s character\n", id, slot + 1, want ? "second" : "first");
+                }
+                *(volatile u32 *)(f + 0x704u) = want;
+                rs_show_half(mo, want ? 0u : 1u);
+                mo0[p] = mo;
+            }
+        }
+        {   /* an engine sidekick (packs built before Dec 31) stays parked 30 m under the floor */
+            u32 so = *(volatile u32 *)(f + 0x6F4u);
+            if (mo && so && so != mo && *(volatile u32 *)(so + 4u) == *(volatile u32 *)(f + 0x6F8u) && *(volatile u32 *)(f + 0x708u)) {
+                *(float *)(so + 0xA0) = *(float *)(mo + 0xA0);
+                *(float *)(so + 0xA4) = CYF(0x00620F54u) - 30.0f;
+                *(float *)(so + 0xA8) = *(float *)(mo + 0xA8);
+                *(float *)(so + 0xB0) = *(float *)(so + 0xB4) = *(float *)(so + 0xB8) = 0.0f;
+            }
+        }
+        if (g_rs_pair[id] != 2) continue;
+        u32 pd = *(volatile u32 *)(f + 0x6C0u);
+        if (!pd) continue;
+        if (pd != pd0[p]) { pd0[p] = pd; tab0[p] = *(volatile u32 *)(pd + 0x84u); }
+        if (!tab0[p]) continue;
+        u32 want = tab0[p] + (rs_partner_active(f) ? 0x48u : 0u);
+        if (*(volatile u32 *)(pd + 0x84u) != want) {
+            *(volatile u32 *)(pd + 0x84u) = want;
+            if (getenv("MKD_DBG_SPECIAL")) printf("[sidekick] player %d: fatality records of the %s character\n", p + 1, want == tab0[p] ? "first" : "second");
+        }
+    }
+}
+/* The style button (FUN_00144A00 = next style) swaps the characters, as Noob-Smoke's styles do: when the new
+ * style belongs to the other character, FUN_0016AF50(fighter, 0) trades the bodies (0 = no sound and no
+ * second style change, which FUN_0016AF50(.., 1) would start). */
+void rs_next_style_orig(u32 f) ASM_NAME(rs_next_style_orig);
+__asm__(
+    ".intel_syntax noprefix\n"
+    "rs_next_style_orig:\n"
+    "push ebp\n"
+    "mov ebp, esp\n"
+    "sub esp, 0xc\n"
+    XJMP("0x00144a06")
+    ".att_syntax prefix\n"
+);
+/* FUN_0016AF50(fighter, sound) = the swap; returns a float (callers pop it) */
+float rs_swap_orig(u32 f, u32 snd) ASM_NAME(rs_swap_orig);
+__asm__(
+    ".intel_syntax noprefix\n"
+    "rs_swap_orig:\n"
+    "push ebp\n"
+    "mov ebp, esp\n"
+    "sub esp, 0x7c\n"
+    XJMP("0x0016af56")
+    ".att_syntax prefix\n"
+);
+static void rs_next_style(u32 f) {
+    rs_next_style_orig(f);      /* the character swap itself follows the style slot in rs_sk_tick */
+}
+/* The game's style-change script swaps on EVERY style press for a fighter with a sidekick (native 715 ->
+ * FUN_0016AF50(f, 2): bodies traded, then FUN_00144A00); that only fits Noob-Smoke's two styles. For mod
+ * pairs a swap with a sound (715 / 716 / 717 / 1100) becomes "next style, swap if it is the other
+ * character's" (rs_next_style). */
+static float rs_swap(u32 f, u32 snd) {
+    u32 id = f ? *(volatile u32 *)(f + 0x1ACu) : 0xFFFFFFFFu;
+    if (snd && id < RS_IDS && g_rs_pair[id]) {
+        rs_next_style(f);
+        return 1.0f;
+    }
+    return rs_swap_orig(f, snd);
+}
+/* natives 715 / 716 / 717 (FUN_0016B850 / B8E0 / BA20(fighter)): swap, then reaction 0x7C (Noob-Smoke's tag-in
+ * run) or the new character placed 3 m from / behind the opponent. For mod pairs only the in-place swap (the
+ * reaction slid the new character ~2 m back: user report Dec 31 "he just walks off screen"). */
+__attribute__((used)) static u32 rs_sk_native(u32 f) ASM_NAME(rs_sk_native);
+__attribute__((used)) static u32 rs_sk_native(u32 f) {
+    u32 id = f ? *(volatile u32 *)(f + 0x1ACu) : 0xFFFFFFFFu;
+    if (id >= RS_IDS || !g_rs_pair[id]) return 0;
+    rs_next_style(f);
+    return 1;
+}
+#define RS_SK_NAT(name, frame, cont) \
+    void name(void) ASM_NAME(name); \
+    __asm__(".intel_syntax noprefix\n" #name ":\n" \
+            "pushad\n" "push dword ptr [esp + 36]\n" "call rs_sk_native\n" "add esp, 4\n" "test eax, eax\n" "popad\n" \
+            "jnz 1f\n" "push ebp\n" "mov ebp, esp\n" "sub esp, " #frame "\n" XJMP(cont) \
+            "1: fld1\n" "ret\n" ".att_syntax prefix\n");
+RS_SK_NAT(rs_sk_n715, 0x10, "0x0016b856")
+RS_SK_NAT(rs_sk_n716, 0x30, "0x0016b8e6")
+RS_SK_NAT(rs_sk_n717, 0x3c, "0x0016ba26")
+static void apply_sidekicks(void) {
+    static int done;
+    u32 any = 0;
+    for (u32 i = 0; i < RS_IDS; i++) any |= g_rs_pair[i];
+    if (!any || done) return;
+    done = 1;
+    patch_jmp(0x0016AC30u, (void *)rs_sk_exit_stub);
+    patch_jmp(0x00144A00u, (void *)rs_next_style);
+    patch_jmp(0x0016AF50u, (void *)rs_swap);
+    patch_jmp(0x001442C0u, (void *)rs_sk_intro_stub);
+    patch_jmp(0x0016B850u, (void *)rs_sk_n715);
+    patch_jmp(0x0016B8E0u, (void *)rs_sk_n716);
+    patch_jmp(0x0016BA20u, (void *)rs_sk_n717);
+    printf("[roster] sidekick fighters: exit hook in\n");
+}
 static void apply_harakiri(void) {
     u32 any = 0;
-    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_hk[i][b];
+    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_hk[i][b] | g_rs_hk2[i][b];
     if (!any) return;
     static const u8 pro[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x10 };
     if (*(u8 *)0x0013EEF0u == 0xE9) return;
@@ -4953,7 +5200,7 @@ static void apply_specials(void) {
     static const u32 deflt[4] = { 0x001482ABu, 0x001486CFu, 0x00148A78u, 0x00148E75u };
     void (*stub[4])(void) = { rs_sp_stub1, rs_sp_stub2, rs_sp_stub3, rs_sp_stub4 };
     u32 any = 0;
-    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_sp[i][b];
+    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_sp[i][b] | g_rs_sp2[i][b];
     if (!any) return;
     for (u32 b = 0; b < 4; b++) {
         u8 *at = (u8 *)site[b];
@@ -4979,9 +5226,11 @@ __attribute__((used)) static void rs_air_check(u32 button) {
     u32 fighter = *(u32 *)0x005FE9E0u;
     if (!fighter || button < 1 || button > 4) return;
     u32 id = *(u32 *)(fighter + 0x1ACu);
-    if (id >= RS_IDS || !g_rs_air[id][button - 1]) return;
+    if (id >= RS_IDS) return;
+    u32 t = rs_partner_active(fighter) ? g_rs_air2[id][button - 1] : g_rs_air[id][button - 1];
+    if (!t) return;
     if (getenv("MKD_DBG_SPECIAL")) printf("[special] fighter %u button %u in the air\n", id, button);
-    ((void (*)(u32))0x0008AF10u)(g_rs_air[id][button - 1]);
+    ((void (*)(u32))0x0008AF10u)(t);
 }
 #define RS_AIR_STUB(n, orig, back) \
     "rs_air_stub" #n ":\n" \
@@ -5007,7 +5256,7 @@ static void apply_air_specials(void) {
     static const u8 push7[7] = { 0x6A, 0x00, 0x68, 0xA0, 0x5F, 0x14, 0x00 };
     void (*stub[4])(void) = { rs_air_stub1, rs_air_stub2, rs_air_stub3, rs_air_stub4 };
     u32 any = 0;
-    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_air[i][b];
+    for (u32 i = 0; i < RS_IDS; i++) for (u32 b = 0; b < 4; b++) any |= g_rs_air[i][b] | g_rs_air2[i][b];
     if (!any) return;
     for (u32 b = 0; b < 4; b++) {
         u8 *at = (u8 *)site[b];
@@ -5023,7 +5272,7 @@ static void apply_air_specials(void) {
  * (kind 3). Only rows Deception left as the 0x10F870 placeholder may be taken. */
 /* rows past Deception's own 0x13A (GameCube Goro's 0x13A, Armageddon fighters' 0x200 + 0x40 each, tools/mka/mka_fighter.py):
  * a bigger copy of the table */
-#define RS_RX_ROWS 0xC00u
+#define RS_RX_ROWS 0x1800u      /* Armageddon fighters from no 22 use rows 0xC00 + 0x40 * (no - 22) */
 #define RS_RX_XBOX 0x13Au        /* rows in the XBE's table (0x3A30A0..; row 0x13A is other data) */
 static u32 g_rs_rx = 0x003A30A0u;
 static void rs_rx_grow(void) {
@@ -5126,7 +5375,7 @@ static void rs_apply_file(const char *path) {
     char name[32] = "", file[200] = "", extra[400] = "", portrait[40] = "", body[40] = "", abody[40] = "", styles[80] = "";
     u32 replace = 0xFFFFFFFFu;
     int in_byname = 0, in_portraits = 0, in_bodies = 0, in_abodies = 0, in_styles = 0, in_voices = 0, in_sounds = 0, voice = 0, win = 0, in_wins = 0;
-    u32 vbase = 0;
+    u32 vbase = 0, vbase2 = 0, pair = 0, pstyle = 0;
     static char specials[RS_MAX_SPECIAL][96];
     u32 nspecial = 0;
     u32 base = 0xFFFFFFFFu;
@@ -5144,7 +5393,13 @@ static void rs_apply_file(const char *path) {
                 if (base == 0xFFFFFFFFu && replace == 0xFFFFFFFFu) printf("[roster] %s: [fighter] without base = (or replace =)\n", path);
                 else {
                     u32 id = rs_add_fighter(path, name, base, file, extra, replace);
-                    if (id) { rs_build_specials(id, name, specials, nspecial); g_rs_build_air = 1; rs_build_specials(id, name, specials, nspecial); g_rs_build_air = 2; rs_build_specials(id, name, specials, nspecial); g_rs_build_air = 0; }
+                    for (g_rs_build_partner = 0; id && g_rs_build_partner < 2; g_rs_build_partner++) {
+                        rs_build_specials(id, name, specials, nspecial); g_rs_build_air = 1; rs_build_specials(id, name, specials, nspecial);
+                        g_rs_build_air = 2; rs_build_specials(id, name, specials, nspecial); g_rs_build_air = 0;
+                    }
+                    g_rs_build_partner = 0;
+                    if (id && id < RS_IDS && pair) { g_rs_pair[id] = (u8)pair; g_rs_pstyle[id] = (u8)(pstyle ? pstyle : 2u); }
+                    if (id && id < RS_IDS && vbase2) g_rs_vbase2[id] = (u16)vbase2;
                     if (id) rs_order_add(id);
                     if (id && id < RS_IDS && portrait[0]) str_copy_lim(g_rs_portrait[id], sizeof(g_rs_portrait[0]), portrait);
                     if (id && id < RS_IDS && body[0]) str_copy_lim(g_rs_body[id], sizeof(g_rs_body[0]), body);
@@ -5170,7 +5425,7 @@ static void rs_apply_file(const char *path) {
             in_voices = (*s == '[') && rs_streq_ci(s, "[voices]");
             in_wins = (*s == '[') && rs_streq_ci(s, "[wins]");
             in_sounds = (*s == '[') && rs_streq_ci(s, "[sounds]");
-            vbase = 0;
+            vbase = 0; vbase2 = 0; pair = 0; pstyle = 0;
             name[0] = file[0] = extra[0] = portrait[0] = body[0] = abody[0] = styles[0] = 0;
             g_rs_pack[0] = g_rs_module[0] = g_rs_alt_file[0] = g_rs_alt_pack[0] = 0;
             replace = 0xFFFFFFFFu;
@@ -5255,6 +5510,23 @@ static void rs_apply_file(const char *path) {
                 else if (rs_streq_ci(s, "win")) { int x = 0; for (char *c = v; *c >= '0' && *c <= '9'; c++) x = x * 10 + (*c - '0'); win = x + 1; }
                 else if (rs_streq_ci(s, "voice")) { int x = 0; for (char *c = v; *c >= '0' && *c <= '9'; c++) x = x * 10 + (*c - '0'); voice = x + 1; }
                 else if (rs_streq_ci(s, "voice_base")) rs_numx(v, &vbase);
+                else if (rs_streq_ci(s, "partner_voice_base")) rs_numx(v, &vbase2);
+                else if (rs_streq_ci(s, "sidekick")) rs_numx(v, &pair);
+                else if (rs_streq_ci(s, "partner_styles")) {   /* style numbers 1-3 of the second character */
+                    pstyle = 0;
+                    for (const char *c = v; *c; c++) if (*c >= '1' && *c <= '3') pstyle |= 1u << (*c - '1');
+                }
+                else if ((rs_streq_ci(s, "partner_special") || rs_streq_ci(s, "partner_fatality") || rs_streq_ci(s, "partner_harakiri")
+                          || rs_streq_ci(s, "partner_air")) && nspecial < RS_MAX_SPECIAL) {
+                    /* the second character's moves: '%' + the same marker as the plain key */
+                    char *d = specials[nspecial++];
+                    d[0] = '%';
+                    int k = 1;
+                    if (rs_streq_ci(s, "partner_fatality")) d[k++] = '!';
+                    else if (rs_streq_ci(s, "partner_harakiri")) d[k++] = '~';
+                    else if (rs_streq_ci(s, "partner_air")) d[k++] = '^';
+                    str_copy_lim(d + k, sizeof(specials[0]) - (u32)k, v);
+                }
                 else if (rs_streq_ci(s, "file")) str_copy_lim(file, sizeof(file), v);
                 else if (rs_streq_ci(s, "extra")) str_copy_lim(extra, sizeof(extra), v);
                 else if (rs_streq_ci(s, "pack")) str_copy_lim(g_rs_pack, sizeof(g_rs_pack), v);
@@ -5303,6 +5575,7 @@ static int rs_unlocked(u32 id, u32 alt) {
 static int g_fp_on, g_rs_locked_on;     /* fatpractice.inc.c */
 static int fp_locked(u32 id);
 static void fp_tick(void);
+static void vc_tick(void);
 static int rs_locked(u32 id, u32 alt) {
     if (!rs_valid_id(id, (u32)((i32)id >> 31))) return 1;
     if (fp_locked(id)) return 1;
@@ -5348,8 +5621,13 @@ static void rs_table_commit(void) {
     }
     for (u32 i = 0; i < sizeof(g_rs_limits) / sizeof(g_rs_limits[0]); i++) {
         u8 *ins = (u8 *)g_rs_limits[i];
-        if (ins[0] == 0x83 && ins[1] == 0x7D && ins[3] == 0x29) ins[3] = (u8)g_rs_limit;
-        else g_rs_bad++;
+        if (ins[0] == 0x83 && ins[1] == 0x7D && ins[3] == 0x29 && ins[4] == 0x7C) {
+            /* imm8 is sign-extended: from 128 on it read as negative and the signed jl turned every fighter id away
+             * (no fighter loaded at all, crash 0x16D112; Dec 31, 30+ more Armageddon fighters). Over 127 the jump
+             * becomes the unsigned jb: "id below 0xFFFFFF80 + n" still keeps out -1 */
+            ins[3] = (u8)g_rs_limit;
+            if (g_rs_limit > 127u) ins[4] = 0x72;
+        } else g_rs_bad++;
     }
 }
 
@@ -5411,6 +5689,7 @@ static u32 g_rs_moved_tab, g_rs_moved_cnt;
 /* no new / replaced fighters: the moved table is only needed for the extra select pages (NPCs) */
 static void rs_pages_only(void) {
     apply_harakiri();
+    apply_sidekicks();
     if (ps_make_list() == 0) {      /* kept for Unlock NPCs switched on in game (rs_set_npcs) */
         g_rs_moved_tab = g_rs_table; g_rs_moved_cnt = g_rs_count;
         g_rs_table = RS_TABLE; g_rs_count = RS_ORIG_N; return;
@@ -5452,6 +5731,12 @@ static void apply_roster(void) {
     }
     kb_roster();
     rs_young_shujinko();
+    {   /* also with arena mods only: converted Armageddon arena scripts ask for Armageddon-only clips (92+) */
+        const char *ma = getenv("MKD_MOD_ARENAS");
+        int want = ma && *ma;
+        for (u32 i = 0; i < RS_IDS && !want; i++) if (g_rs_vbase[i] || g_rs_vbase2[i]) want = 1;
+        if (want) { patch_jmp(0x001B6EB0u, (void *)rs_plyr_snd_req); printf("[roster] fighter voice sets hooked (%u mod sounds)\n", g_rs_snd_n); }
+    }
     if (!g_rs_new && !g_rs_replaced) { rs_pages_only(); return; }
     rs_fill_art();
     rs_table_commit();
@@ -5461,10 +5746,9 @@ static void apply_roster(void) {
     rs_patch_call(0x00077997u, (void *)rs_fat_lookup);
     apply_specials();
     apply_harakiri();
+    apply_sidekicks();
     apply_weapon_guard();
     apply_air_specials();
-    for (u32 i = 0; i < RS_IDS; i++)
-        if (g_rs_vbase[i]) { patch_jmp(0x001B6EB0u, (void *)rs_plyr_snd_req); printf("[roster] fighter voice sets hooked (%u mod sounds)\n", g_rs_snd_n); break; }
 
     /* new fighters start unlocked: default fighter / alt-costume masks (OR'ed into the profile's) */
     for (u32 id = RS_NONE + 1u; id < g_rs_count && id < 64u; id++) {
@@ -5494,7 +5778,7 @@ static void apply_roster(void) {
 #define PS_GRID      0x003F9210u
 #define PS_ENTRY     0x28u
 #define PS_SQUARES   24u
-#define PS_MAX_PAGES 6u
+#define PS_MAX_PAGES 10u
 static u8  g_ps_page[PS_MAX_PAGES][PS_SQUARES * PS_ENTRY];   /* [0] = the game's own page 1 */
 static u32 g_ps_npages;                                       /* incl. page 1; < 2 = no extra pages */
 static u32 g_ps_cur;                                          /* page shown (0 = page 1) */
@@ -5845,17 +6129,27 @@ __attribute__((used)) static void rs_pselect_frame(void) {
             if (v != prev[b * 0x30 + k]) { printf("[psel] frame %u %08X: %08X -> %08X\n", g_bridge ? g_bridge->frame_seq : 0u, base[b] + 4u * k, prev[b * 0x30 + k], v); prev[b * 0x30 + k] = v; } } } }
     if (!g_ps_built) ps_build_pages();
     ps_pick_watch();
-    int toggle = 0;
-    for (u32 port = 0; port < 4; port++) {
-        u32 held = *(volatile u32 *)(0x0062109Cu + port * 0x1Cu + 0x10u);
-        if (held & 0x400u) {                                  /* R3; LT+RT+BACK opens the Kode box */
-            if (!g_ps_combo_held[port]) toggle = 1;
-            g_ps_combo_held[port] = 1;
-        } else {
-            g_ps_combo_held[port] = 0;
-        }
+    int step = 0;
+    for (u32 port = 0; port < 4; port++) {                   /* R3 = next page, L3 = previous (Dec 31, user request) */
+        u32 held = *(volatile u32 *)(0x0062109Cu + port * 0x1Cu + 0x10u) & 0x600u;   /* game bits L3 0x200, R3 0x400 */
+        if (held && !g_ps_combo_held[port]) step = held & 0x400u ? 1 : -1;   /* LT+RT+BACK opens the Kode box */
+        g_ps_combo_held[port] = held != 0u;
     }
-    if (toggle) ps_show((g_ps_cur + 1u) % g_ps_npages);
+    if (step && g_ps_npages > 1u) ps_show((g_ps_cur + g_ps_npages + (u32)step) % g_ps_npages);
+}
+
+/* "L3" / "R3" beside the grid while the select screen has extra pages (called from shim_D3DSwap, after the
+ * game's own 2D). Font 3 = DANTONSILVER24, the game's chiseled menu letters; places as in the user's concept */
+float mkd_ui_text_font(int font, float x, float y, float h, u32 col, const char *s, int align);
+static void ps_hint_draw(void)
+{
+    if (g_ps_npages < 2u || g_ps_frame_counter - g_ps_last_frame > 2u || *(volatile u32 *)0x00471B24u != 0u) return;
+    if (!g_bridge || g_fc_menu || g_fc_no_ui) return;
+    float w = g_bridge->width ? (float)g_bridge->width : 720.0f, h = 40.0f, y = 371.0f - h * 0.5f, xl = w * 0.071f, xr = w * 0.936f;
+    if (w < 700.0f) { h = 26.0f; y = 244.0f; xl = w * 0.066f; xr = w * 0.934f; }   /* 4:3: the grid fills the width, so above its corners */
+    static int dx = -1000; if (dx == -1000) { const char *e = getenv("MKD_PS_HINT_X"); dx = 0; if (e) { int sg = *e == '-' ? -1 : 1; for (e += *e == '-'; *e >= '0' && *e <= '9'; e++) dx = dx * 10 + (*e - '0'); dx *= sg; } }
+    mkd_ui_text_font(3, xl - (float)dx, y, h, 0xFFFFE0B8u, "L3", 1);
+    mkd_ui_text_font(3, xr + (float)dx, y, h, 0xFFFFE0B8u, "R3", 1);
 }
 
 /* ---- MKDA Jax (DA 0xEB5D0 / 0xECD10 / 0xECD30 / 0xFFD80) = native 52, tools/mkda/jax_moves.py ----
@@ -7586,6 +7880,7 @@ static void rs_drahmin_tick(void)
 
 #include "classic.inc.c"
 #include "mka.inc.c"
+#include "mkarena.inc.c"
 #include "plugins.inc.c"
 #include "modprops.inc.c"
 #include "fatlist.inc.c"
@@ -7830,6 +8125,7 @@ static void rs_bz_teleport(int p)
 static void rs_frame_tick(void) {
     g_ps_frame_counter++;
     rs_gore_tick();
+    rs_sk_tick();
     { static int fp_init; if (!fp_init) { rs_fprop_init(); fp_init = 1; } }
     rs_fprop_tick();
     if (g_grab_on && rs_dbg_special() && g_ps_frame_counter % 10u == 0u) {
@@ -7838,6 +8134,7 @@ static void rs_frame_tick(void) {
     }
     if (g_grab_on && (int)(g_ps_frame_counter - g_grab_until) > 0) { rs_grab_restore(); if (rs_dbg_special()) printf("[grab] body push back on (timeout)\n"); }
     fp_tick();                          /* FATALITY PRACTICE (fatpractice.inc.c) */
+    vc_tick();                          /* PLAYER VS CPU (vscpu.inc.c) */
     {   /* MKD_DBG_STATE=1 also logs game mode changes (0x61C414: 7 Konquest overworld, 8 Konquest fight, 6 Puzzle, 5 Kontent) */
         static u32 lm = 0xFFFFFFFFu;
         if (getenv("MKD_DBG_STATE") && *(volatile u32 *)0x0061C414u != lm) {

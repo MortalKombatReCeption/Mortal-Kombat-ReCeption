@@ -1,0 +1,1263 @@
+{
+ "_note": "Armageddon (Xbox) natives called by its arena scripts, identified from Armageddon's own code (tools/research/mka_arena_study.py, nat_match.py; Ghidra project ~/ghidra_projects/mka). mkd = Deception native with the same code, \"new\" = no Deception counterpart (needs a host native), args = script arguments.",
+ "0x2000088": {
+  "mkd": 930,
+  "args": "effect name, x, y, z",
+  "what": "spawn a named effect at a position, returns its handle"
+ },
+ "0x2000083": {
+  "mkd": 928,
+  "args": "effect name, x, y, z",
+  "what": "launch a named effect at a position (no handle)"
+ },
+ "0x20000ec": {
+  "mkd": "new",
+  "args": "x, y, z, nx, ny, nz",
+  "what": "wall hider: new hide group with a plane (point + unit normal), made current; its walls hide when the camera is behind the plane"
+ },
+ "0x20000e7": {
+  "mkd": "new",
+  "args": "sobj id, block",
+  "what": "wall hider: add a part to the current hide group (max 12)"
+ },
+ "0x2000096": {
+  "mkd": 925,
+  "args": "reaction row",
+  "what": "reaction-row override for the current hit (collision callbacks)"
+ },
+ "0x200013a": {
+  "mkd": 645,
+  "args": "effect name",
+  "what": "reset / resume a named effect [paired-script alignment: 7/7 votes]"
+ },
+ "0x10000eb": {
+  "mkd": "new",
+  "args": "nis",
+  "what": "NIS player: play (0x295FB0)"
+ },
+ "0x2000079": {
+  "mkd": 986,
+  "args": "effect name, obj, bone",
+  "what": "spawn a named effect on an object's bone, returns handle"
+ },
+ "0x20000de": {
+  "mkd": 825,
+  "args": "sobj, x, y, z speeds",
+  "what": "spin a part (rad/tick)"
+ },
+ "0x10001b7": {
+  "mkd": 1527,
+  "args": "sobj, &vec3",
+  "what": "set a part's position (+0x30, flag 1)"
+ },
+ "0x10000e5": {
+  "mkd": "new",
+  "args": "npc, ?, name, ...",
+  "what": "Konquest NPC: start a named animation on an NPC (entrances in the Konquest arenas)"
+ },
+ "0x20000f4": {
+  "mkd": 810,
+  "args": "model name, slot 0-20",
+  "what": "preload an extra model of the arena pack into a slot (0x833B00[slot])"
+ },
+ "0x200015f": {
+  "mkd": "new",
+  "args": "&out[2]",
+  "what": "breakables: the two pieces of the object being broken (current breakable record)"
+ },
+ "0x2000161": {
+  "mkd": "new",
+  "args": "obj, ?, ?",
+  "what": "breakables: break the current object into its pieces (returns count)"
+ },
+ "0x2000102": {
+  "mkd": 780,
+  "args": "sobj",
+  "what": "no depth write for a part (flag 0x100)"
+ },
+ "0x2000164": {
+  "mkd": "new",
+  "args": "?, which",
+  "what": "breakables: name of the current breakable's piece model / effect"
+ },
+ "0x2000052": {
+  "mkd": 1025,
+  "args": "sobj",
+  "what": "no depth test for a part (flag 0x200)"
+ },
+ "0x1000160": {
+  "mkd": 1382,
+  "args": "obj, sobj id",
+  "what": "hide a part of a model (container obj, part id): sets atomic flag byte off (Armageddon 0x1B6960 -> 0x1BF200 = Deception 0x1378B0)"
+ },
+ "0x20000d6": {
+  "mkd": "check 861",
+  "args": "fighter",
+  "what": "take over a fighter (control flags off, scripted)"
+ },
+ "0x20000c8": {
+  "mkd": "check 862",
+  "args": "fighter",
+  "what": "give a fighter back (inverse of 0x20000d6)"
+ },
+ "0x10000e4": {
+  "mkd": "new",
+  "args": "npc name, ?",
+  "what": "Konquest arena NPC: find / create an NPC by name"
+ },
+ "0x10000ec": {
+  "mkd": "new",
+  "args": "nis",
+  "what": "NIS player: release (0x296740, flag 4)"
+ },
+ "0x10000e6": {
+  "mkd": "new",
+  "args": "nis, ?, actor name, object",
+  "what": "NIS player: bind an actor name (e.g. VICTIM) to an object (0x295A30 -> 0x295220)"
+ },
+ "0x10000e9": {
+  "mkd": "new",
+  "args": "nis",
+  "what": "NIS player: finished (1) / still playing (0) (0x295DE0)"
+ },
+ "0x10001b8": {
+  "mkd": 1528,
+  "args": "sobj, &vec3 out",
+  "what": "get a part's position"
+ },
+ "0x10001bb": {
+  "mkd": 1531,
+  "args": "sobj, &vec3",
+  "what": "set a part's angles (+0x50, flag 8)"
+ },
+ "0x10001b9": {
+  "mkd": 1529,
+  "args": "sobj, &vec3",
+  "what": "set a part's velocity (+0x40, flags 2|4)"
+ },
+ "0x10001d7": {
+  "mkd": 1582,
+  "args": "&out, &from, &to",
+  "what": "unit vector from -> to in xz"
+ },
+ "0x2000055": {
+  "mkd": "new",
+  "args": "sobj",
+  "what": "wall hider: part shown while the current group is hidden (max 4)"
+ },
+ "0x20000e8": {
+  "mkd": 833,
+  "args": "sobj",
+  "what": "wall hider: remove a part from every group"
+ },
+ "0x200011d": {
+  "mkd": 629,
+  "args": "process id, value",
+  "what": "start a script process (fades in the Konquest arenas)"
+ },
+ "0x1000161": {
+  "mkd": 1383,
+  "args": "obj, sobj id",
+  "what": "show a part of a model (container obj, part id): flag byte = 4 (Armageddon 0x1B69A0 -> 0x1BF230 = Deception 0x1378E0)"
+ },
+ "0x10000ff": {
+  "mkd": "check 940",
+  "args": "model, part, ?, ?, archive",
+  "what": "debris / pebbles from a part (intro shots)"
+ },
+ "0x20000cb": {
+  "mkd": 850,
+  "args": "",
+  "what": "select the current arena object (0x5B5370) [paired-script alignment: 2/2 votes]"
+ },
+ "0x2000153": {
+  "mkd": "new",
+  "args": "id, sound id, near, far, &pos, ?",
+  "what": "tracked ambient sound at a position (volume by distance); list 0x833AE4"
+ },
+ "0x2000154": {
+  "mkd": "new",
+  "args": "id",
+  "what": "stop the tracked ambient sound with that id"
+ },
+ "0x1000057": {
+  "mkd": "new",
+  "args": "sound id, obj, near, far",
+  "what": "sound with volume / pan from an object's distance to the camera"
+ },
+ "0x40002e5": {
+  "mkd": "new",
+  "args": "",
+  "what": "kill process 0x8319 (Konquest arena fader)"
+ },
+ "0x1000092": {
+  "mkd": 280,
+  "args": "ticks, ?",
+  "what": "fade the screen to black"
+ },
+ "0x40002da": {
+  "mkd": "new",
+  "args": "group",
+  "what": "breakables: act on a breakable group (table of 0x50-byte records)"
+ },
+ "0x100014e": {
+  "mkd": 937,
+  "args": "",
+  "what": "returns a float (937)"
+ },
+ "0x200016a": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): finish the current break (drops its record, starts the piece group)"
+ },
+ "0x4000187": {
+  "mkd": "new",
+  "args": "group",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): start / launch breakable group n"
+ },
+ "0x1000102": {
+  "mkd": 811,
+  "args": "slot 0-20",
+  "what": "get the model object preloaded into a slot (0x833A80)"
+ },
+ "0x3000121": {
+  "mkd": 683,
+  "args": "10 args",
+  "what": "trap camera shot (0x60520 = Deception 0x54DE0)"
+ },
+ "0x100015f": {
+  "mkd": "new",
+  "args": "obj, render type",
+  "what": "set an object's render type (0x2D = special); teleporter pads"
+ },
+ "0x40002e6": {
+  "mkd": "new",
+  "args": "",
+  "what": "Konquest arena: release NPC process 0x824F"
+ },
+ "0x10000ee": {
+  "mkd": "new",
+  "args": "npc",
+  "what": "Konquest NPC flag 0x10 (hide)"
+ },
+ "0x10000f0": {
+  "mkd": "new",
+  "args": "nis",
+  "what": "NIS player: reset (0x295F70)"
+ },
+ "0x2000107": {
+  "mkd": 785,
+  "args": "sobj, ticks, speed, name, kind 0-3",
+  "what": "replace a part's texture with an animated texture set (fire / crowd 'wiff' animations), kind picks the archive [paired-script alignment: 7/7 votes]"
+ },
+ "0x40001f4": {
+  "mkd": "new",
+  "args": "group, piece, lights, lights, ...",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): launch a piece as a lit physics object"
+ },
+ "0x1000101": {
+  "mkd": "new",
+  "args": "model name, slot, ?",
+  "what": "preload a model into a slot and start it as an animated object (process 0xC01F)"
+ },
+ "0x2000167": {
+  "mkd": "new",
+  "args": "mask",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): start the current break's effects 1..5 by mask"
+ },
+ "0x2000172": {
+  "mkd": "new",
+  "args": "piece name, &pos, angle",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): piece placed at a position with a turn"
+ },
+ "0x2000124": {
+  "mkd": "new",
+  "args": "&dst, &src",
+  "what": "copy a vec3"
+ },
+ "0x2000171": {
+  "mkd": "new",
+  "args": "effect name, ?",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): effect at the broken part's position"
+ },
+ "0x100014d": {
+  "mkd": 1374,
+  "args": "player, strength, ticks",
+  "what": "rumble a player's controller [paired-script alignment: 9/9 votes]"
+ },
+ "0x200001e": {
+  "mkd": 1338,
+  "args": "id",
+  "what": "stage fatality (death trap) starts: takes both fighters, id remembered (0x831CDC)"
+ },
+ "0x2000005": {
+  "mkd": "new",
+  "args": "obj",
+  "what": "kill an object and its process"
+ },
+ "0x2000084": {
+  "mkd": 929,
+  "args": "effect name, sobj",
+  "what": "launch a named effect at a part"
+ },
+ "0x2000170": {
+  "mkd": "new",
+  "args": "effect name, &pos",
+  "what": "breakables (Armageddon's own system: current record 0x5B5474 / object 0x5B5478): effect at a position relative to the break"
+ },
+ "0x4000284": {
+  "mkd": "new",
+  "args": "stage row, bank, ?, string",
+  "what": "Konquest arena: load another stage / NIS (sets the stage row, loads its art, cut-scene name) - Shinnok's throne room entrances"
+ },
+ "0x4000285": {
+  "mkd": "new",
+  "args": "flag",
+  "what": "Konquest arena: end of that load, give the fighters back"
+ },
+ "0x3000173": {
+  "mkd": 1141,
+  "args": "fighter",
+  "what": "kill a fighter's life (death trap victim, health -1)"
+ },
+ "0x20000aa": {
+  "mkd": 912,
+  "args": "function #",
+  "what": "arena reaction override handler (0x8335B0)"
+ },
+ "0x4000023": {
+  "mkd": "new",
+  "args": "bit",
+  "what": "Konquest flag bit set? (0x5B8770)"
+ },
+ "0x4000024": {
+  "mkd": "new",
+  "args": "bit",
+  "what": "set Konquest flag bit (0x5B8770)"
+ },
+ "0x400009d": {
+  "mkd": "new",
+  "args": "sound id",
+  "what": "start a dialogue / stream sound (Konquest arena voice-over)"
+ },
+ "0x1000203": {
+  "mkd": "new",
+  "args": "",
+  "what": "returns 0x5B7A54 (Konquest NPC count / state)"
+ },
+ "0x10000e3": {
+  "mkd": "new",
+  "args": "slot 0-4, bit",
+  "what": "Konquest helper: slot flag test"
+ },
+ "0x40001c3": {
+  "mkd": "new",
+  "args": "value",
+  "what": "start process 0x9030 (Konquest arena helper)"
+ },
+ "0x300019f": {
+  "mkd": "check 310/312",
+  "args": "obj, ?, speed",
+  "what": "restart an object's anim process with speed (attacker restored after a transition)"
+ },
+ "0x2000078": {
+  "mkd": 985,
+  "args": "effect name, obj, bone",
+  "what": "launch a named effect at an object's bone (no handle)"
+ },
+ "0x300017e": {
+  "mkd": "host 0x227",
+  "args": "",
+  "what": "attacker stand-and-watch test: bone 8 in front of bone 7 along the facing (0x1CDC10)"
+ },
+ "0x20000a2": {
+  "mkd": 905,
+  "args": "player 0/1, height",
+  "what": "set a fighter's ground height"
+ },
+ "0x1000093": {
+  "mkd": 281,
+  "args": "ticks, ?",
+  "what": "fade the screen back in from black"
+ },
+ "0x300000c": {
+  "mkd": 20,
+  "args": "obj, obj",
+  "what": "distance test (< constant)"
+ },
+ "0x2000151": {
+  "mkd": 919,
+  "args": "",
+  "what": "clear the tracked-sound list (0x833AE4)"
+ },
+ "0x2000155": {
+  "mkd": "new",
+  "args": "id",
+  "what": "is the tracked sound with that id playing"
+ },
+ "0x10001d2": {
+  "mkd": "check 1295/953",
+  "args": "?",
+  "what": "random float"
+ },
+ "0x2000157": {
+  "mkd": "new",
+  "args": "id, sound id, near, far, sobj, ?",
+  "what": "tracked ambient sound at a part's position"
+ },
+ "0x20000a9": {
+  "mkd": 911,
+  "args": "timer 0-2, ticks, function #",
+  "what": "arena timer: run a function after n ticks"
+ },
+ "0x2000018": {
+  "mkd": "new",
+  "args": "slot or 0xDDDDEEEE, sobj id",
+  "what": "find a sub-object in the arena model (0xDDDDEEEE) or a preloaded model slot"
+ },
+ "0x10001de": {
+  "mkd": 1588,
+  "args": "&out, &a, &b",
+  "what": "vector a->b, returns length"
+ },
+ "0x2000182": {
+  "mkd": "new",
+  "args": "effect name",
+  "what": "start a looping named effect, returns its id (table 0x5B4EF0, max 128)"
+ },
+ "0x2000183": {
+  "mkd": "new",
+  "args": "effect id, obj",
+  "what": "attach / restart looping effect id on an object"
+ },
+ "0x100011f": {
+  "mkd": 1296,
+  "args": "archive, slot, ?, name",
+  "what": "load a named model from a pack slot [paired-script alignment: 3/3 votes]"
+ },
+ "0x40002a0": {
+  "mkd": "new",
+  "args": "effect name, obj, bone, ?, ?, ?, ?",
+  "what": "effect on an object's bone with options (Konquest)"
+ },
+ "0x40001d7": {
+  "mkd": "new",
+  "args": "effect name, &pos, ?, ?",
+  "what": "effect at a position with options (Konquest)"
+ },
+ "0x1000098": {
+  "mkd": "new",
+  "args": "&out",
+  "what": "camera position"
+ },
+ "0x200001a": {
+  "mkd": "new",
+  "args": "string / 0",
+  "what": "Konquest arena: subtitle / stream name"
+ },
+ "0x40002e4": {
+  "mkd": "new",
+  "args": "",
+  "what": "Konquest arena: end fader, give control back"
+ },
+ "0x1000140": {
+  "mkd": 1344,
+  "args": "obj, &pivots, x, y, z, ?",
+  "what": "break a model into pieces around pivots with a speed (wall hider level 1 uses it at Bell Tower)"
+ },
+ "0x100011e": {
+  "mkd": "new",
+  "args": "x",
+  "what": "abs(x)"
+ },
+ "0x20000ea": {
+  "mkd": "new",
+  "args": "sobj",
+  "what": "wall hider: the current group's 'cap' part (+0xB8)"
+ },
+ "0x1000145": {
+  "mkd": 1352,
+  "args": "obj",
+  "what": "pointer to an object's position"
+ },
+ "0x200003b": {
+  "mkd": 1112,
+  "args": "height",
+  "what": "camera floor height (0x832B00) [paired-script alignment: 2/2 votes]"
+ },
+ "0x3000124": {
+  "mkd": 694,
+  "args": "fighter, voice index",
+  "what": "fighter voice by index (Armageddon numbering, 0-77) [paired-script alignment: 2/2 votes]"
+ },
+ "0x2000174": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables: who broke it (0x5B5490)"
+ },
+ "0x2000175": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables: the other fighter (0x5B5494)"
+ },
+ "0x10001be": {
+  "mkd": 1534,
+  "args": "sobj, &out",
+  "what": "get a part's angles"
+ },
+ "0x10001ba": {
+  "mkd": 1530,
+  "args": "sobj, &out",
+  "what": "get a part's velocity"
+ },
+ "0x1000090": {
+  "mkd": "check 278",
+  "args": "",
+  "what": "Konquest: stop NPC sounds / lists"
+ },
+ "0x100013f": {
+  "mkd": 1343,
+  "args": "obj, ?, ?, ?",
+  "what": "model piece motion (pair of 0x1000140)"
+ },
+ "0x10001d6": {
+  "mkd": 1581,
+  "args": "&a, &b",
+  "what": "dot product"
+ },
+ "0x400003b": {
+  "mkd": "new",
+  "args": "music id",
+  "what": "Konquest arena: start music (fade times fixed)"
+ },
+ "0x1000175": {
+  "mkd": 1422,
+  "args": "on",
+  "what": "fight flag 0x20 (0x831A40) on / off"
+ },
+ "0x20000ed": {
+  "mkd": "new",
+  "args": "id",
+  "what": "wall hider: id of the current group"
+ },
+ "0x20000ee": {
+  "mkd": "new",
+  "args": "id",
+  "what": "wall hider: delete group by id"
+ },
+ "0x1000104": {
+  "mkd": "new",
+  "args": "",
+  "what": "camera mode 7"
+ },
+ "0x10000b1": {
+  "mkd": 695,
+  "args": "",
+  "what": "(695)"
+ },
+ "0x200011f": {
+  "mkd": "new",
+  "args": "",
+  "what": "camera angle / position float (prison camera ball)"
+ },
+ "0x10001df": {
+  "mkd": 1589,
+  "args": "angle",
+  "what": "cosine"
+ },
+ "0x2000006": {
+  "mkd": "new",
+  "args": "obj",
+  "what": "kill an object and its process (variant; pair 0x2000005)"
+ },
+ "0x10000c0": {
+  "mkd": "check 772",
+  "args": "obj",
+  "what": "object flag 0x100"
+ },
+ "0x10000f3": {
+  "mkd": "new",
+  "args": "npc",
+  "what": "Konquest NPC: anim length / time left"
+ },
+ "0x10000f2": {
+  "mkd": "new",
+  "args": "npc",
+  "what": "Konquest NPC: anim position"
+ },
+ "0x2000156": {
+  "mkd": "new",
+  "args": "id, sound id, near, far, obj, ?",
+  "what": "tracked sound following an object"
+ },
+ "0x20000b2": {
+  "mkd": 872,
+  "args": "render type",
+  "what": "render type of the current arena object"
+ },
+ "0x100011a": {
+  "mkd": 1287,
+  "args": "process id",
+  "what": "kill every process with that id"
+ },
+ "0x2000163": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables: abort / finish the current break"
+ },
+ "0x10000f1": {
+  "mkd": "new",
+  "args": "",
+  "what": "Konquest: any NPC still busy"
+ },
+ "0x10000e7": {
+  "mkd": "new",
+  "args": "nis, name, ?",
+  "what": "NIS player: bind by name with flag 4 (0x295BD0)"
+ },
+ "0x2000179": {
+  "mkd": "new",
+  "args": "",
+  "what": "wall hider: apply every group now"
+ },
+ "0x2000152": {
+  "mkd": "new",
+  "args": "",
+  "what": "stop and free all tracked sounds"
+ },
+ "0x200008f": {
+  "mkd": "drop",
+  "args": "",
+  "what": "clear an Armageddon-only debris table (0x61CA0)"
+ },
+ "0x2000125": {
+  "mkd": "new",
+  "args": "&props",
+  "what": "parabolic launch: set up (start, end, height, time) in a props block"
+ },
+ "0x2000126": {
+  "mkd": "new",
+  "args": "&props",
+  "what": "parabolic launch: position at time t"
+ },
+ "0x200012b": {
+  "mkd": "new",
+  "args": "&props",
+  "what": "parabolic launch: start a process that flies an object along it (0x3032)"
+ },
+ "0x2000184": {
+  "mkd": "new",
+  "args": "effect id",
+  "what": "stop a looping effect (see 0x2000182)"
+ },
+ "0x200010d": {
+  "mkd": "check 975",
+  "args": "sobj, ?, x, y, z, ?",
+  "what": "part motion setup"
+ },
+ "0x100018f": {
+  "mkd": 1452,
+  "args": "flags, bone, fighter, obj",
+  "what": "blood spray (BLOOD_BITS)"
+ },
+ "0x2000177": {
+  "mkd": "new",
+  "args": "&vec3",
+  "what": "breakables: impact direction (0x832C00)"
+ },
+ "0x300002c": {
+  "mkd": "check 88",
+  "args": "",
+  "what": "end of a stage fatality: next round / win screen"
+ },
+ "0x1000185": {
+  "mkd": "new",
+  "args": "sound, volume",
+  "what": "set a playing sound's volume, returns the old one"
+ },
+ "0x20000a6": {
+  "mkd": 909,
+  "args": "",
+  "what": "attacker jumps after the victim (transition) [paired-script alignment: 2/2 votes]"
+ },
+ "0x2000053": {
+  "mkd": "check 1026",
+  "args": "effect name",
+  "what": "stop a named effect"
+ },
+ "0x40001f5": {
+  "mkd": "new",
+  "args": "fighter, ?, lights..., props",
+  "what": "sever / launch a fighter's limb as a lit piece (Bell Tower spikes, Prison fan)"
+ },
+ "0x200017b": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables: reset all breakables (new round)"
+ },
+ "0x2000020": {
+  "mkd": "check 926",
+  "args": "fighter, ?",
+  "what": "level transition: victim setup"
+ },
+ "0x1000113": {
+  "mkd": "host 0x226",
+  "args": "",
+  "what": "end a scripted camera: saved camera function back, camera script process killed (0x5F140)"
+ },
+ "0x2000127": {
+  "mkd": "host 0x228",
+  "args": "objA, objB, &p, &q, &out",
+  "what": "line A->B crossed with segment p->q in xz (0x417C0 / 0x41530)"
+ },
+ "0x30001a8": {
+  "mkd": 1219,
+  "args": "fighter, ?, x, y, z, ...",
+  "what": "blood gusher on a fighter"
+ },
+ "0x1000193": {
+  "mkd": "new",
+  "args": "fighter",
+  "what": "spike impale helper (Battle Arena spikes)"
+ },
+ "0x2000057": {
+  "mkd": "check 1097",
+  "args": "obj, &pos, &ang",
+  "what": "place an object (train / column)"
+ },
+ "0x3000242": {
+  "mkd": "new",
+  "args": "&out",
+  "what": "camera position / LOD zone point"
+ },
+ "0x200006c": {
+  "mkd": "check 845",
+  "args": "on",
+  "what": "subway: flag"
+ },
+ "0x10000c3": {
+  "mkd": "new",
+  "args": "obj",
+  "what": "object init helper"
+ },
+ "0x10001e7": {
+  "mkd": 1594,
+  "args": "&out, &in",
+  "what": "vector copy / transform"
+ },
+ "0x2000173": {
+  "mkd": "new",
+  "args": "",
+  "what": "breakables: state value"
+ },
+ "0x2000165": {
+  "mkd": "new",
+  "args": "&shake params",
+  "what": "breakables: camera shake for the break"
+ },
+ "0x1000007": {
+  "mkd": "check 118/62",
+  "args": "obj",
+  "what": "(118/62)"
+ },
+ "0x200013b": {
+  "mkd": "check 646",
+  "args": "effect name",
+  "what": "resume a named effect"
+ },
+ "0x2000032": {
+  "mkd": 1173,
+  "args": "style n, module name",
+  "what": "load an arena weapon style"
+ },
+ "0x20000db": {
+  "mkd": 822,
+  "args": "24 args",
+  "what": "place a pick-up weapon (Battle Arena, Armory)"
+ },
+ "0x2000159": {
+  "mkd": "new",
+  "args": "on",
+  "what": "armory crusher effect flag"
+ },
+ "0x1000201": {
+  "mkd": "new",
+  "args": "obj",
+  "what": "object helper"
+ },
+ "0x2000087": {
+  "mkd": "check 929",
+  "args": "effect name, obj, ?",
+  "what": "effect on a breakable piece"
+ },
+ "0x1000075": {
+  "mkd": "new",
+  "args": "",
+  "what": "camera value (death-trap cuts)"
+ },
+ "0x10001bd": {
+  "mkd": 1533,
+  "args": "sobj, &out",
+  "what": "get a part's angular velocity"
+ },
+ "0x100014c": {
+  "mkd": "check 1371",
+  "args": "fighter",
+  "what": "fighter reset after a transition"
+ },
+ "0x2000086": {
+  "mkd": "check 1262",
+  "args": "sobj, obj, index",
+  "what": "swap a part's texture (saw logs cut / uncut)"
+ },
+ "0x100010d": {
+  "mkd": 1129,
+  "args": "",
+  "what": "attacker jump-down helper [paired-script alignment: 2/2 votes]"
+ },
+ "0x100005f": {
+  "mkd": 168,
+  "args": "sound, pan, volume",
+  "what": "pan / volume sound request [paired-script alignment: 3/3 votes]"
+ },
+ "0x4000190": {
+  "mkd": "new",
+  "args": "",
+  "what": "Konquest: end of mission NIS"
+ },
+ "0x4000037": {
+  "mkd": "new",
+  "args": "music id, fade in, fade out, volume, ?",
+  "what": "Konquest arena music with fades"
+ },
+ "0x10001a4": {
+  "mkd": "check 1473",
+  "args": "effect name, sobj, obj",
+  "what": "effect on a part (teleporter pads)"
+ },
+ "0x400002d": {
+  "mkd": "new",
+  "args": "npc, voice line",
+  "what": "Konquest NPC speaks a line"
+ },
+ "0x3000235": {
+  "mkd": 1563,
+  "args": "",
+  "what": "code identical to Deception native 1563; used in kon_final_battle_fa.taven_pickup_sword; kon_final_battle_fa.daegon_getout_swords"
+ },
+ "0x2000176": {
+  "mkd": 1507,
+  "args": "",
+  "what": "code identical to Deception native 1507; used in battlearena.ba_common_spiky_break_cam; subway.retrieve_column_impact_vector"
+ },
+ "0x2000109": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1544 (1.00), 1543 (1.00); used in ) in subway.subway_level_fatality; ) in subway.subway_level_fatality"
+ },
+ "0x2000108": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 365 (0.48), 1182 (0.46); used in 0xf, 0, 0xffffff30, 3f, 3f) in subway.subway_level_fatality; 0x11, 0x1f4, 0, 1f, 1f) in subway.subway_level_fatality"
+ },
+ "0x10000a2": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 582 (0.81), 330 (0.76); used in 1) in subway.p_swy_smc_disable_monitor; 0) in subway.p_swy_smc_disable_monitor"
+ },
+ "0x1000138": {
+  "mkd": 1324,
+  "args": "",
+  "what": "code identical to Deception native 1324; used in lumbermill.cleanup_lumbermill_bloody_fatality_screen; subway.cleanup_subway_bloody_fatality_screen"
+ },
+ "0x200006b": {
+  "mkd": 973,
+  "args": "",
+  "what": "code identical to Deception native 973; used in subway.startup_subway; subway.startup_subway"
+ },
+ "0x2000132": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 642 (1.00), 641 (1.00); used in ) in meteorstorm.mst_level_transition; ) in prison_arena.prison_level_transition"
+ },
+ "0x2000178": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1458 (0.43), 929 (0.41); used in 0x11, @candle_stand_props, @belltower_char_lights, 0, 0.1f, @belltower_char_lights, @bellt) in belltower.btw_level_transition; 0x14, 0x80000000, @pri_five_piece_full_col_shatter, 0, 0.1f, @techwall_explode_leaving_pie) in prison_arena.grate_was_hit"
+ },
+ "0x2000016": {
+  "mkd": 1263,
+  "args": "",
+  "what": "code identical to Deception native 1263; used in prison_arena.p_flatscreen_change; prison_arena.p_techscreen_change"
+ },
+ "0x10000ba": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1418 (0.66), 941 (0.48); used in 0xdeadbeef, 0, @thinker_smash_shake_params, 1) in prison_arena.victim_hit_ceiling_fan_dt; 0xdeadbeef, 0xdeadbeef, @thinker_smash_shake_params, 1) in prison_arena.victim_hit_ceiling_fan_dt"
+ },
+ "0x1000115": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1393 (0.77), 835 (0.74); used in ) in armory.armory_do_crusher_fatality; ) in wastelands.wstl_gate_trans"
+ },
+ "0x200013d": {
+  "mkd": 905,
+  "args": "player, height",
+  "what": "set a fighter's ground height (Armageddon 0x31450: player block stride 0x48, +0x34 obj +0x7C): Deception 905"
+ },
+ "0x1000119": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1286 (1.00), 377 (1.00); used in ) in evil_tower.et_do_death_trap; ) in armory.armory_do_ring_out"
+ },
+ "0x1000011": {
+  "mkd": 56,
+  "args": "x, y, z",
+  "what": "camera movement offset from the movement focus (Deception 56 -> 0x52EE0, camera +0x621708); Bell Tower's big-bell camera"
+ },
+ "0x300024f": {
+  "mkd": "drop",
+  "args": "",
+  "what": "drain an Armageddon-only per-fighter event queue (0x1F9760)"
+ },
+ "0x3000001": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 115 (0.34), 112 (0.30); used in 0xdeadbeef, 3, 0xbbf, 0, 2.3f) in belltower.btw_fatality_spikes; 0xdeadbeef, 6, 0xbbf, 0, 1.9f) in belltower.btw_fatality_spikes"
+ },
+ "0x100013e": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1342 (0.98), 1344 (0.97); used in 0xdeadbeef, @fatality_piece_pivots, 8f, 30f, 8f, 0) in belltower.wallhiders_level_1; 0xdeadbeef, @fatality_piece_pivots, 8f, 30f, 8f, 0) in belltower.wallhiders_level_1"
+ },
+ "0x300016b": {
+  "mkd": 1135,
+  "args": "",
+  "what": "code identical to Deception native 1135; used in goros_lair_arena.goros_lair_level_transition; goros_lair_arena.goros_lair_level_transition"
+ },
+ "0x1000202": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1398 (0.73), 1154 (0.73); used in ) in goros_lair_arena.goros_lair_level_transition; ) in meteorstorm.mst_level_transition"
+ },
+ "0x1000073": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 248 (0.77), 250 (0.69); used in ) in battlearena.ba_common_spiky_break_cam; ) in battlearena.ba_spike_deathtrap_camera_cut_1"
+ },
+ "0x10000b4": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 705 (0.94), 1649 (0.67); used in 0xdeadbeef) in battlearena.ba_acid_deathtrap_sequence; 0xdeadbeef) in battlearena.ba_lava_deathtrap_sequence"
+ },
+ "0x2000123": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1295 (0.89), 895 (0.86); used in 0xdeadbeef) in battlearena.ba_bobble_skeleton_bones; 0xdeadbeef) in firewell.p_stamper_control"
+ },
+ "0x20000a7": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 909 (0.43), 705 (0.41); used in ) in evil_tower.et_level_transition_restore_attacker; ) in wastelands.wstl_transition_restore_attacker_no_jump"
+ },
+ "0x10000c1": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 829 (0.80), 781 (0.80); used in 0xdeadbeef) in hell.startup_hell; 0xdeadbeef) in hell.startup_hell"
+ },
+ "0x3000105": {
+  "mkd": 548,
+  "args": "",
+  "what": "not identified yet; candidates 548 (0.83), 1519 (0.56); used in 0xdeadbeef, 0xdeadbeef, 0xe, 0xf, 0x1000b, 0.3f, 0xdeadbeef) in hell.startup_hell; 0xdeadbeef, 0xdeadbeef, 0x14, 0x15, 0x1000b, 0.3f, 0xdeadbeef) in hell.startup_hell [paired-script alignment: 6/6 votes]"
+ },
+ "0x100013a": {
+  "mkd": 1331,
+  "args": "",
+  "what": "not identified yet; candidates 1331 (0.62), 1258 (0.30); used in 0xdeadbeef) in firewell.service_stamper_impact; 0x80000000) in firewell.service_active_skulls [paired-script alignment: 3/3 votes]"
+ },
+ "0x100013b": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1332 (0.66), 168 (0.48); used in 0xdeadbeef, 0, 0) in firewell.service_stamper_impact; 0x80000000, 20f, 5f) in firewell.service_active_skulls"
+ },
+ "0x40001bc": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1544 (1.00), 1543 (1.00); used in ) in kon_throneroom_fa.kon_shin_intro_nis; ) in kon_throneroom_fa.kon_shin_end_nis"
+ },
+ "0x4000228": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 364 (0.70), 1540 (0.68); used in ) in kon_sk_throneroom_fa.teleporter_init_to_on_state; ) in kon_red_cave_fa.teleporter_init_to_on_state"
+ },
+ "0x3000236": {
+  "mkd": 1564,
+  "args": "",
+  "what": "code identical to Deception native 1564; used in kon_final_battle_fa.daegon_getout_swords; kon_final_battle_fa.daegon_getout_swords"
+ },
+ "0x3000152": {
+  "mkd": 791,
+  "args": "",
+  "what": "not identified yet; candidates 791 (0.56), 493 (0.50); used in ) in subway.attacker_uppercut_finish [paired-script alignment: 2/2 votes]"
+ },
+ "0x2000139": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 987 (0.61), 1204 (0.60); used in 0xdeadbeef, 1) in subway.subway_level_fatality"
+ },
+ "0x10000e8": {
+  "mkd": "new",
+  "args": "nis, obj, obj",
+  "what": "NIS player: bind the two fighters, then play (0x295D90)"
+ },
+ "0x200002c": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1095 (0.68), 176 (0.65); used in 0xdeadbeef) in subway.flicker_light"
+ },
+ "0x200015e": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1221 (0.65), 1455 (0.63); used in 2, 0.015f, 2, 1) in prison_arena.PRI_big_piece_crash"
+ },
+ "0x20000a3": {
+  "mkd": 906,
+  "args": "",
+  "what": "not identified yet; candidates 906 (0.81), 1026 (0.75); used in 0xdeadbeef, 50f) in prison_arena.monitor_smash [paired-script alignment: 2/2 votes]"
+ },
+ "0x200011a": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 744 (0.75), 1180 (0.72); used in 0) in prison_arena.prison_create_danger_zones"
+ },
+ "0x2000025": {
+  "mkd": 1290,
+  "args": "",
+  "what": "code identical to Deception native 1290; used in prison_arena.startup_prison"
+ },
+ "0x2000014": {
+  "mkd": 1261,
+  "args": "",
+  "what": "code identical to Deception native 1261; used in prison_arena.setup_and_start_screen_flippin"
+ },
+ "0x2000133": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 642 (1.00), 641 (1.00); used in ) in prison_arena.grate_was_hit"
+ },
+ "0x300015f": {
+  "mkd": 1109,
+  "args": "",
+  "what": "code identical to Deception native 1109; used in prison_arena.grate_was_hit"
+ },
+ "0x10001d3": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1000 (0.49), 354 (0.48); used in @techwall_explode_leaving_piece_props_full) in prison_arena.p_camball"
+ },
+ "0x2000158": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1182 (0.35), 827 (0.34); used in 7, 0x55, 0, 10f) in armory.startup_armory"
+ },
+ "0x1000137": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1384 (0.74), 1333 (0.59); used in 0xdeadbeef, 0x38) in armory.startup_armory"
+ },
+ "0x1000117": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1284 (0.91), 1598 (0.71); used in 0xdeadbeef) in armory.armory_do_crusher_fatality"
+ },
+ "0x3000225": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1370 (0.58), 176 (0.56); used in 0xdeadbeef) in armory.armory_do_crusher_fatality"
+ },
+ "0x10000a0": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1696 (0.78), 1570 (0.78); used in 0) in armory.armory_crusher_fatality_camera_cut"
+ },
+ "0x200015a": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1281 (0.48), 1224 (0.29); used in 0xdeadbeef) in armory.armory_fatality_player_explode"
+ },
+ "0x100000b": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 758 (0.44), 571 (0.40); used in ) in belltower.btw_jump_back"
+ },
+ "0x1000191": {
+  "mkd": 1454,
+  "args": "",
+  "what": "code identical to Deception native 1454; used in belltower.btw_chin3_reverse_dampen"
+ },
+ "0x1000162": {
+  "mkd": 1384,
+  "args": "",
+  "what": "not identified yet; candidates 1384 (0.81), 1271 (0.59); used in 0xdeadbeef, 0) in belltower.startup_belltower [paired-script alignment: 2/2 votes]"
+ },
+ "0x20000e9": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 929 (0.46), 832 (0.43); used in 2) in belltower.wallhiders_level_1"
+ },
+ "0x2000169": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1298 (0.61), 176 (0.58); used in 0x80000000) in goros_lair_arena.skeleton_break_cb"
+ },
+ "0x20000f0": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 841 (0.95), 490 (0.36); used in 1) in goros_lair_arena.goros_lair_level_transition"
+ },
+ "0x20000c1": {
+  "mkd": 888,
+  "args": "",
+  "what": "code identical to Deception native 888; used in goros_lair_arena.goros_lair_level_transition"
+ },
+ "0x10000f4": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1579 (0.42), 1582 (0.41); used in 0, @bone_shatter_cb_ang_vel, @bone_shatter_cb_ang_vel_clone) in goros_lair_arena.glr_run_gate_break_nis"
+ },
+ "0x10001d9": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 617 (0.59), 616 (0.59); used in 0xdeadbeef, 0xdeadbeef) in battlearena.ba_common_spiky_break_cam"
+ },
+ "0x2000101": {
+  "mkd": 806,
+  "args": "",
+  "what": "code identical to Deception native 806; used in battlearena.set_crowd_speed"
+ },
+ "0x10001d5": {
+  "mkd": 1578,
+  "args": "",
+  "what": "code identical to Deception native 1578; used in battlearena.ba_randomize_skeleton_parts_ang_and_pos_speed"
+ },
+ "0x200012e": {
+  "mkd": 637,
+  "args": "",
+  "what": "code identical to Deception native 637; used in battlearena.battle_arena_level_start"
+ },
+ "0x200012f": {
+  "mkd": 638,
+  "args": "",
+  "what": "code identical to Deception native 638; used in battlearena.startup_battlearena"
+ },
+ "0x2000128": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 638 (0.76), 1284 (0.71); used in 0x12c) in battlearena.ba_intro_cam_begin"
+ },
+ "0x10001c2": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1357 (0.55), 1098 (0.52); used in 0xdeadbeef) in wastelands.init_projectile_controller"
+ },
+ "0x100006b": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 829 (0.82), 781 (0.82); used in 0) in reptiles_lair.rl_do_egg_break"
+ },
+ "0x100005a": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 164 (0.83), 1669 (0.58); used in 0, 0x180120, 0xdeadbeef) in hell.p_tube_controller"
+ },
+ "0x2000138": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1281 (0.48), 1224 (0.29); used in 0xdeadbeef) in lumbermill.lm_chipper_deathtrap_sequence"
+ },
+ "0x300025b": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 365 (0.37), 1479 (0.37); used in 0xdeadbeef) in meteorstorm.mst_level_transition"
+ },
+ "0x1000103": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 696 (0.73), 1298 (0.72); used in 0xdeadbeef) in firewell.fw_check_for_fence_break"
+ },
+ "0x2000137": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1469 (0.54), 1474 (0.49); used in @fw_globals, @firewell_breakable_no_reward, @fence_break_callback_props_full) in firewell.fw_check_for_fence_break"
+ },
+ "0x200015b": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1281 (0.48), 1224 (0.29); used in 0xdeadbeef) in firewell.firewell_fatality_player_explode"
+ },
+ "0x2000135": {
+  "mkd": 1169,
+  "args": "",
+  "what": "code identical to Deception native 1169; used in firewell.has_victim_hit_the_wall"
+ },
+ "0x20000f3": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 844 (0.91), 621 (0.59); used in ) in firewell.fw_roller_fatality_sequence"
+ },
+ "0x10000de": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1561 (0.90), 1558 (0.90); used in 0xdeadbeef, @evil_tower_char_light1) in evil_tower.et_do_death_trap"
+ },
+ "0x1000100": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 719 (0.29), 1224 (0.28); used in 0xdeadbeef) in evil_tower.et_do_death_trap"
+ },
+ "0x10001d0": {
+  "mkd": "host 0x229",
+  "args": "&vec",
+  "what": "normalize, returns the length (0x1B52A0)"
+ },
+ "0x40000dc": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 365 (0.72), 176 (0.64); used in 0x240198) in kon_throneroom_fa.kon_shin_end_nis"
+ },
+ "0x40000dd": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1518 (0.61), 1124 (0.60); used in ) in kon_throneroom_fa.kon_shin_end_nis"
+ },
+ "0x40000e6": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1359 (0.75), 1651 (0.72); used in 0xdeadbeef) in kon_throneroom_fa.kon_shin_end_nis"
+ },
+ "0x10000c7": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 1225 (0.93), 1184 (0.86); used in 0xdeadbeef, 0x50) in kon_red_cave_fa.teleporter_init_to_on_state"
+ },
+ "0x40000cb": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 986 (0.67), 1472 (0.66); used in 4, 0xdeadbeef, 0) in kon_red_cave_fa.teleporter_init_to_on_state"
+ },
+ "0x2000035": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 354 (0.88), 1651 (0.80); used in 1) in kon_red_cave_fa.setup_dragon_npcs"
+ },
+ "0x2000002": {
+  "mkd": "pending",
+  "args": "",
+  "what": "not identified yet; candidates 941 (0.33), 1661 (0.31); used in 1, 0xbb8, 0, 1f, 0.5f) in kon_red_cave_fa.setup_dragon_npcs"
+ },
+ "0x10000ea": {
+  "mkd": "new",
+  "args": "nis",
+  "what": "NIS player: wait until finished (0x295F00)"
+ }
+}

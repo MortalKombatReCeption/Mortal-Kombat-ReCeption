@@ -95,7 +95,8 @@ static int sfd_poll_skip(SDL_Window *win, int *quit_out) {
         int16_t  sThumb[4];
     } st;
     static uint16_t prev_btn = 0xFFFFu; /* debounce held buttons from previous screen */
-    if (pc_XInputGetState(0, &st) == 0) {
+    int p1 = pc_input_p1();                  /* player 1's controller only (keys above always skip) */
+    if (p1 != -1 && pc_XInputGetState(p1 >= 0 ? (uint32_t)p1 : 0u, &st) == 0) {
         uint16_t cur = st.wButtons;
         uint16_t pressed = (uint16_t)(cur & (uint16_t)~prev_btn);
         prev_btn = cur;

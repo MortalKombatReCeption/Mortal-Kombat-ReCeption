@@ -184,6 +184,29 @@ typedef struct {
      * tex_fmt MKD_TEX_MOVIE and mkd_pc binds the current frame of its own looping decoder (recomp_sfd.c). */
     volatile uint32_t loop_seq;
     char              loop_path[512];
+
+    /* GAME OPTIONS > CONTROLLER SLOTS (src/recomp/cheatmenu.inc.c) = launcher Controls tab (p1_device / p2_device):
+     * mkd_pc lists the choices (0 AUTOMATIC, 1 KEYBOARD, then connected controllers, then chosen ones that are
+     * unplugged) in ctl_names and the current choice per player in ctl_sel; the menu writes ctl_req and bumps ctl_seq. */
+    volatile uint32_t ctl_seq;
+    volatile uint32_t ctl_req[2];
+    volatile uint32_t ctl_n;
+    volatile uint32_t ctl_sel[2];
+    char              ctl_names[8][40];
+    /* Button icons (GAME OPTIONS > CONTROLLER SLOTS > BUTTON ICONS): btn_setting = the setting mkd_pc applies
+     * (0 automatic, 1 Xbox, 2 PS2, 3 GameCube), btn_have = bit per available theme (bit 2 PS2, bit 3 GameCube;
+     * both built in), btn_shown = what is drawn now (1-3); the menu writes btn_req and bumps btn_seq. */
+    volatile uint32_t btn_seq;
+    volatile uint32_t btn_req;
+    volatile uint32_t btn_setting;
+    volatile uint32_t btn_have;
+    volatile uint32_t btn_shown;
+    /* the game port (0 / 1) whose Start press paused the fight (recomp; 0xFFFFFFFF = not paused): with Automatic
+     * icons the pause menu and move list show that player's controller */
+    volatile uint32_t btn_pause_port;
+    /* mkd_pc, from what the last frame drew: 1 = the game's controller screen with no player panel open (the
+     * recomp then draws its PLAYER 1 / PLAYER 2 / BUTTON ICONS panel there), 2 = a panel open, 0 = another screen */
+    volatile uint32_t ctl_screen;
 } MkdBridge;
 
 #endif

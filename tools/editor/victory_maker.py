@@ -261,9 +261,34 @@ def run(a, log=print):
             else:
                 log("no custom victory to remove")
         else:
+            # the clip files are kept in mods/<id>/editor_models/victory/ (as custom fatalities / specials), so the
+            # victory can be made again without the user's original file (Jan 1 2027: a rerun failed, file gone)
+            kept = ent.get("kept", {})
+            given = {k: getattr(a, k, None) for k in ("anim", "loop_file")}
+            for k in given:
+                if given[k]:
+                    src = CF.find_source(a.game, a.mod, given[k], kept.get(k))
+                    if not src:
+                        raise SystemExit("the animation file is gone: %s" % given[k])
+                    setattr(a, k, src)
             out = apply(a, ent, log)
             out["settings"] = {k: (os.path.abspath(v) if k in ("anim", "loop_file", "builtin") and v else v)
                                for k, v in vars(a).items() if k not in ("game", "mod", "remove")}
+            out["kept"] = {}
+            import shutil
+            for k in given:
+                v = getattr(a, k, None)
+                if v:
+                    rel = os.path.join(CF.KEEP_DIR, "victory", os.path.basename(v))
+                    dst = os.path.join(mdir, rel)
+                    if os.path.abspath(v) != os.path.abspath(dst):
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        shutil.copyfile(v, dst)
+                    out["kept"][k] = rel
+                    if given[k] and os.path.exists(given[k]):
+                        out["settings"][k] = os.path.abspath(given[k])     # remember the user's own file
+                    elif ent.get("settings", {}).get(k):
+                        out["settings"][k] = ent["settings"][k]
             json.dump(out, open(jpath, "w"), indent=1)
         log("done: %s" % mdir)
     finally:
@@ -279,7 +304,7 @@ def parser():
     ap.add_argument("--loop")
     ap.add_argument("--loop-file", dest="loop_file")
     ap.add_argument("--skin", default="0")
-    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo", "hctp"))
+    ap.add_argument("--names", default="auto", choices=("auto", "humanoid", "japanese", "words", "mixamo"))
     ap.add_argument("--float", default="auto", choices=("yes", "no", "auto"))
     ap.add_argument("--sound", action="append")
     ap.add_argument("--shot", action="append")

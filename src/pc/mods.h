@@ -20,9 +20,13 @@
 #include <stddef.h>
 
 #define MODS_MAX 256
+/* group folders the fighter importer puts its mods into (a folder without mod.ini is a group) */
+#define MODS_GROUP_DA  "Deadly Alliance"
+#define MODS_GROUP_MKA "Armageddon"
 
 typedef struct {
     char id[64];          /* folder name */
+    char group[64];       /* group folder it sits in (mods/<group>/<id>, e.g. "Armageddon"), "" = mods/<id> */
     char name[96];
     char author[64];
     char version[32];

@@ -71,20 +71,39 @@ def read_ini(path):
 KFIGHTERS = "KFighters"     # fighters made in the game's Kreate-A-Fighter: one folder per fighter, a normal mod each
 
 
+# group folders the fighter importer puts its mods into (src/pc/mods.h MODS_GROUP_*): a folder in mods/
+# without mod.ini is a group, its mods sit one level down (mods/Armageddon/mka_noob)
+MOD_GROUPS = ("Deadly Alliance", "Armageddon")
+
+
+def _groups(game):
+    d = os.path.join(game, "mods")
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return []
+    return [n for n in names if n.lower() != "movies" and os.path.isdir(os.path.join(d, n))
+            and not os.path.isfile(os.path.join(d, n, "mod.ini"))]
+
+
 def mod_path(game, mod):
-    """folder of a mod: mods/<id>, or KFighters/<id> for Kreate-A-Fighter fighters"""
+    """folder of a mod: mods/<id>, mods/<group>/<id>, or KFighters/<id> for Kreate-A-Fighter fighters"""
     p = os.path.join(game, "mods", mod)
     if os.path.isdir(p):
         return p
+    for g in _groups(game):
+        q = os.path.join(game, "mods", g, mod)
+        if os.path.isfile(os.path.join(q, "mod.ini")):
+            return q
     k = os.path.join(game, KFIGHTERS, mod)
     return k if os.path.isdir(k) else p
 
 
 def mod_ids(game):
-    """every mod id with a mod.ini in mods/ and KFighters/"""
+    """every mod id with a mod.ini in mods/ (and its group folders) and KFighters/"""
     out = set()
-    for root in ("mods", KFIGHTERS):
-        d = os.path.join(game, root)
+    roots = [os.path.join(game, "mods")] + [os.path.join(game, "mods", g) for g in _groups(game)] + [os.path.join(game, KFIGHTERS)]
+    for d in roots:
         if os.path.isdir(d):
             out.update(e for e in os.listdir(d) if os.path.isfile(os.path.join(d, e, "mod.ini")))
     return sorted(out)
@@ -270,7 +289,7 @@ def disc_fighter(game, fid):
 
 def neutral_fighter(game, body):
     """the neutral base made from Armageddon's Kreate-a-Fighter parts (mod mka_kreate), or None"""
-    d = os.path.join(game, "mods", "mka_kreate", "files", "kreate")
+    d = os.path.join(mod_path(game, "mka_kreate"), "files", "kreate")
     main, ini = os.path.join(d, "blank_%s.ssf" % body), os.path.join(d, "blank_%s.ini" % body)
     if not (os.path.isfile(main) and os.path.isfile(ini)):
         return None

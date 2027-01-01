@@ -27,7 +27,10 @@ static int g_fp_killed, g_fp_ok, g_fp_restart;
 static int fp_has_fatality(u32 id)
 {
     char b[48];
-    return fl_input(id, 1, b) || fl_input(id, 2, b);
+    g_fl_partner = 2;                          /* either character of a pair counts */
+    int r = fl_input(id, 1, b) || fl_input(id, 2, b);
+    g_fl_partner = 0;
+    return r;
 }
 /* rs_locked: in this mode the player's own pick must have a fatality (the dummy can be anyone) */
 static int fp_locked(u32 id)
@@ -67,10 +70,26 @@ static void fp_set(int on)
 /* The menu row's "set mode" action (0x14EF20, arg 2 = mode) sets Practice's players up from the mode
    number, so it is given Practice's number (0xB) and the choice is kept in g_fp_pend. */
 __attribute__((used)) static u32 g_fp_pend ASM_NAME(g_fp_pend);
+__attribute__((used)) static u32 g_vc_pend ASM_NAME(g_vc_pend);
+__attribute__((used)) static u32 g_cc_pend ASM_NAME(g_cc_pend);     /* CPU VS CPU (vscpu.inc.c) */
+static void cc_set(int on);
+static void vc_set(int on);
 void fp_setmode_stub(void) ASM_NAME(fp_setmode_stub);
+static void __attribute__((cdecl, used)) fp_dbg_mode(u32 scr, u32 mode) ASM_NAME(fp_dbg_mode);
+static void __attribute__((cdecl, used)) fp_dbg_mode(u32 scr, u32 mode)
+{
+    static int dbg = -1;
+    if (dbg < 0) dbg = getenv("MKD_DBG_MENU") != 0;
+    if (dbg) printf("[menu] screen action: screen %u, mode %u (frame %u)\n", scr + 1u, mode, g_bridge ? g_bridge->frame_seq : 0u);
+}
 __asm__(".globl fp_setmode_stub\nfp_setmode_stub:\n"
-        " movl $0, g_fp_pend\n"
-        " cmpl $0x1B, 8(%esp)\n jne 1f\n"
+        " pusha\n push 40(%esp)\n push 40(%esp)\n call fp_dbg_mode\n add $8, %esp\n popa\n"
+        " movl $0, g_fp_pend\n movl $0, g_vc_pend\n movl $0, g_cc_pend\n"
+        " cmpl $0x1D, 8(%esp)\n jne 3f\n"
+        " movl $1, g_cc_pend\n movl $1, g_vc_pend\n movl $0x0B, 8(%esp)\n jmp 1f\n"
+        "3: cmpl $0x1C, 8(%esp)\n jne 2f\n"
+        " movl $1, g_vc_pend\n movl $0x0B, 8(%esp)\n jmp 1f\n"
+        "2: cmpl $0x1B, 8(%esp)\n jne 1f\n"
         " movl $1, g_fp_pend\n movl $0x0B, 8(%esp)\n"
         "1: push %ebp\n mov %esp, %ebp\n push %ecx\n mov 0xC(%ebp), %eax\n"
         " push $0x0014EF27\n ret\n");
@@ -78,7 +97,9 @@ __asm__(".globl fp_setmode_stub\nfp_setmode_stub:\n"
 static void fp_mode_shim(void)
 {
     fp_set(g_fp_pend && CYU(0x0046CDB8u) == 0x0Bu);
-    g_fp_pend = 0;
+    cc_set((g_cc_pend || getenv("MKD_CVC")) && CYU(0x0046CDB8u) == 0x0Bu);
+    vc_set((g_vc_pend || getenv("MKD_VSCPU") || getenv("MKD_CVC")) && CYU(0x0046CDB8u) == 0x0Bu);
+    g_fp_pend = g_vc_pend = g_cc_pend = 0;
     ((void (*)(void))g_fp_next)();
 }
 
@@ -115,6 +136,7 @@ static void fp_box(u32 f)
     u32 id = CYU(f + 0x1ACu), pd = CYU(f + 0x6C0u), tab = pd ? CYU(pd + 0x84u) : 0;
     char line[2][96];
     u32 n = 0;
+    g_fl_partner = rs_partner_active(f);       /* two-character fighters: the inputs of the one that is out */
     for (u32 w = 1; w <= 2; w++) {
         char in[48], d[64];
         if (!fl_input(id, w, in)) continue;

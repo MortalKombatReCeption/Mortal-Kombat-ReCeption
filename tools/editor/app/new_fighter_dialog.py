@@ -94,6 +94,14 @@ class NewFighterDialog(QtWidgets.QDialog):
         form.addRow("Mod folder", self.mid)
         form.addRow("Body type", bt)
         form.addRow("Model (.glb / .gltf)", mr)
+        self.side = QtWidgets.QLineEdit()
+        self.side.setPlaceholderText("none: one character (a second model = two characters in one, like Noob-Smoke)")
+        sb = QtWidgets.QPushButton("Browse...")
+        sb.clicked.connect(lambda: self._browse(self.side))
+        sr = QtWidgets.QHBoxLayout()
+        sr.addWidget(self.side, 1)
+        sr.addWidget(sb)
+        form.addRow("Sidekick model (optional)", sr)
         for i, c in enumerate(self.style_boxes):
             form.addRow("Style %d" % (i + 1), c)
         form.addRow("Voice of", self.voice)
@@ -132,12 +140,12 @@ class NewFighterDialog(QtWidgets.QDialog):
                 self.voice.setCurrentIndex(i)
                 break
 
-    def _browse(self):
+    def _browse(self, edit=None):
         last = QtCore.QSettings("mkdecomp", "editor").value("model_dir", os.path.expanduser("~"))
         p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Model", last, MODEL_FILTER)
         if p:
             QtCore.QSettings("mkdecomp", "editor").setValue("model_dir", os.path.dirname(p))
-            self.model.setText(p)
+            (edit if isinstance(edit, QtWidgets.QLineEdit) else self.model).setText(p)
 
     def _create(self):
         name = self.name.text().strip()
@@ -158,6 +166,10 @@ class NewFighterDialog(QtWidgets.QDialog):
         if model and not os.path.isfile(model):
             QtWidgets.QMessageBox.warning(self, self.windowTitle(), "The model file was not found.")
             return
+        side = self.side.text().strip() or None
+        if side and (not model or not side.lower().endswith((".glb", ".gltf")) or not os.path.isfile(side)):
+            QtWidgets.QMessageBox.warning(self, self.windowTitle(), "A sidekick needs both models (.glb / .gltf files that exist).")
+            return
         self.log.show()
         self.log.clear()
         self.buttons.setEnabled(False)
@@ -173,7 +185,8 @@ class NewFighterDialog(QtWidgets.QDialog):
         try:
             self.result_dir = new_fighter.create(
                 self.game, mid, name, "male" if self.male.isChecked() else "female", model,
-                [c.currentData() for c in self.style_boxes], self.voice.currentData(), log=log)
+                [c.currentData() for c in self.style_boxes], self.voice.currentData(), log=log,
+                sidekick_model=side)
         except Exception as e:
             QtWidgets.QApplication.restoreOverrideCursor()
             self.buttons.setEnabled(True)

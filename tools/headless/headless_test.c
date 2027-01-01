@@ -15,6 +15,7 @@
 #include "recomp_gl.h"
 #include "kreate_pc.h"
 #include "mods.h"
+#include "texmod.h"
 #ifdef HL_MOVIES                     /* build with -DHL_MOVIES src/pc/recomp_sfd.c + FFmpeg libs: main-menu movies */
 #include "recomp_sfd.h"
 #endif
@@ -116,6 +117,25 @@ int main(int argc, char **argv) {
     int f = 0;
     while (f < max_frames) {
         kreate_pc_tick(br);           /* Kreate-A-Fighter: run the fighter maker (src/pc/kreate_pc.c) */
+        {   /* button icons (mkd_pc's btn_tick; no pads here: AUTOMATIC = Xbox). MKD_HL_BUTTONS=<0-3> = start setting */
+            static uint32_t seen = 0xFFFFFFFFu, shown = 0;
+            if (seen == 0xFFFFFFFFu) { br->btn_setting = getenv("MKD_HL_BUTTONS") ? (uint32_t)atoi(getenv("MKD_HL_BUTTONS")) & 3u : 0u; seen = br->btn_seq; }
+            if (br->btn_seq != seen) { seen = br->btn_seq; br->btn_setting = br->btn_req & 3u; }
+            /* MKD_HL_PSTYLES="<p1>,<p2>" (1 Xbox, 2 PS2, 3 GameCube) = the players' controller kinds for Automatic */
+            int ps1 = 1, ps2 = 1;
+            if (getenv("MKD_HL_PSTYLES")) sscanf(getenv("MKD_HL_PSTYLES"), "%d,%d", &ps1, &ps2);
+            recomp_gl_player_icons(!br->btn_setting && ps1 != ps2, ps1 - 1, ps2 - 1, br->btn_pause_port < 2u ? (int)br->btn_pause_port : -1);
+            br->ctl_screen = (uint32_t)recomp_gl_ctl_screen();
+            if (getenv("MKD_HL_CTLNAME")) {   /* test aid: a connected controller with this name (3rd choice) */
+                snprintf((char *)br->ctl_names[0], 40, "AUTOMATIC"); snprintf((char *)br->ctl_names[1], 40, "KEYBOARD");
+                snprintf((char *)br->ctl_names[2], 40, "%s", getenv("MKD_HL_CTLNAME")); br->ctl_n = 3;
+            }
+            uint32_t want = br->btn_setting ? br->btn_setting : (uint32_t)ps1;
+            if (want > 1u && !texmod_theme_available((int)want - 1)) want = 1u;
+            br->btn_have = (texmod_theme_available(1) ? 4u : 0u) | (texmod_theme_available(2) ? 8u : 0u);
+            br->btn_shown = want;
+            if (want != shown) { shown = want; texmod_theme_set((int)want - 1); recomp_gl_retheme(); printf("[buttons] harness shows style %u\n", want); }
+        }
         if (br->sfd_req_seq != br->sfd_ack_seq) {
             br->sfd_result = 1;
             br->sfd_ack_seq = br->sfd_req_seq;

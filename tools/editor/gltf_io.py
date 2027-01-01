@@ -235,6 +235,9 @@ def export_body(body, path, source="", geo=None, bind=None, images=None, anims=N
         mat = {"name": "%02d_%s" % (mi, m["tex"] or "untextured"), "doubleSided": False,
                "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 1.0},
                "extras": {"mkd_material": mi, "mkd_texture": m["tex"] or ""}}
+        if m.get("partner"):             # sidekick half (two characters in one fighter, docs/TAG_FIGHTERS.md)
+            mat["name"] = "sidekick_" + mat["name"]
+            mat["extras"]["mkd_partner"] = 1
         t = tex_of.get((m["tex"] or "").lower())
         if t is not None:
             mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": t}
@@ -422,6 +425,9 @@ def import_geo(path, body, log=print):
             mat = doc["materials"][p["material"]] if "material" in p else {}
             name, img = slot_of(mat)
             mi = mat.get("extras", {}).get("mkd_material")
+            partner = bool(mat.get("extras", {}).get("mkd_partner")) or (mat.get("name") or "").startswith("sidekick_")
+            if mi is not None and mi >= len(body.materials):
+                mi -= len(body.materials)
             if mi is None or mi >= len(body.materials) or (body.materials[mi]["tex"] or "").lower() != name.lower():
                 mi = by_tex.get(name.lower())
                 if mi is None:
@@ -429,6 +435,8 @@ def import_geo(path, body, log=print):
                     mi = 0
             if img is not None and name.lower() in slots and slots[name.lower()] not in images:
                 images[slots[name.lower()]] = _image(doc, binary, img)
+            if partner:
+                mi += len(body.materials)
             idx = _read_accessor(doc, binary, p["indices"]) if "indices" in p else list(range(len(P)))
             for k in range(0, len(idx) - 2, 3):
                 g.meshes.append((mi, [base + idx[k], base + idx[k + 1], base + idx[k + 2]]))
@@ -439,7 +447,7 @@ def import_geo(path, body, log=print):
     g.nbones, g.maxw, g.used = tg.nbones, 3, tg.used
     g.invmat = [struct.unpack("<16f", mkd_model_inv(*bind[n[0] & 0xFFFF])) for n in body.nodes]
     g.skin_is_node_index = g.skinned = g.keep_materials = True
-    g.mats = body.materials
+    g.mats = list(body.materials) + [dict(m, partner=True) for m in body.materials]
     return g, bind, images
 
 
@@ -564,6 +572,7 @@ def build_ssf(template, glb, out_path, chunks=(0, 1), log=print):
             rank = slot_rank(body)
             ren = {a: rank[i] for i, a in enumerate(rank0) if i < len(rank)}
             g.mats = [dict(m, tex=ren.get(m["tex"], m["tex"])) for m in first.materials]
+            g.mats += [dict(m, partner=True) for m in g.mats]
             g.keep_materials = False
             # only pictures that differ from colour set 0's own go over to this set's slots
             def same(k, v):

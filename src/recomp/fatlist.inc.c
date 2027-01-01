@@ -79,8 +79,21 @@ static void fl_dirs(char *out, u32 *k, u32 d)
     out[(*k)++] = d == 1 ? '/' : d == 2 ? ':' : d == 3 ? '(' : '{';
 }
 
-/* input string ("/,:,{+Y") for fatality `which` of fighter `id`; 0 if it has none */
+/* which character's inputs fl_input reads on a two-character fighter: 0 first, 1 second (partner_fatality
+ * lines, g_rs_sp2), 2 either (Fatality Practice's "has a fatality" lock). Callers set it from rs_partner_active:
+ * the box / move list showed the first character's fatality while the second one was out (user report Jan 1
+ * 2027: the second character's fatality "doesn't show up at all") */
+static int g_fl_partner;
+static int fl_input_t(u32 id, u32 which, char *out, u32 (*tab)[4]);
 static int fl_input(u32 id, u32 which, char *out)
+{
+    if (id >= 30u && id < RS_IDS && g_rs_pair[id]) {
+        if (g_fl_partner == 1) return fl_input_t(id, which, out, g_rs_sp2);
+        if (g_fl_partner == 2 && fl_input_t(id, which, out, g_rs_sp2)) return 1;
+    }
+    return fl_input_t(id, which, out, g_rs_sp);
+}
+static int fl_input_t(u32 id, u32 which, char *out, u32 (*tab)[4])
 {
     u32 k = 0;
     out[0] = 0;
@@ -94,7 +107,7 @@ static int fl_input(u32 id, u32 which, char *out)
         return 0;
     }
     for (u32 b = 0; id < RS_IDS && b < 4; b++) {
-        u32 *p = (u32 *)g_rs_sp[id][b];
+        u32 *p = (u32 *)tab[id][b];
         for (int guard = 0; p && *p != 0xFFFFFFFFu && guard < 64; guard++) {
             u32 *q = p + 3, n = 0;
             while (*q != 0xFFFFFFFFu && (*q & 0x80000000u) && n < 12) { q++; n++; }
@@ -158,6 +171,7 @@ __attribute__((used)) static void rs_fat_movelist(void)
     if (!f) return;
     u32 pd = FXU(f + 0x6C0u), id = FXU(f + 0x1ACu), tab = pd ? FXU(pd + 0x84u) : 0u;
     if (!tab) return;
+    g_fl_partner = rs_partner_active(f);      /* +0x84 already points at that character's records (rs_sk_tick) */
     for (u32 w = 1, line = 0; w <= 2; w++) {
         u32 rec = tab + (w - 1u) * 0x18u;
         u32 fn = FXU(rec + 4u);

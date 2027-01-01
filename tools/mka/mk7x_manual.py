@@ -40,7 +40,7 @@ MAP = {
     0x30001ce: 1236, 0x30001d3: 1238, 0x30001db: 1246, 0x30001dc: "drop", 0x30001dd: "drop", 0x30001e7: "drop",
     0x30001ef: 1408, 0x30001f0: 1409, 0x30001f1: 1410, 0x30001f2: 1411, 0x30001f5: "drop", 0x30001f6: "drop",
     0x30001f8: 1438, 0x30001ff: 1445, 0x3000226: 1544, 0x3000228: 1545, 0x3000229: 1546, 0x3000233: 1562,
-    0x3000237: 1565, 0x300023c: 1696, 0x300023e: "drop", 0x3000241: "drop", 0x300024c: "drop", 0x3000250: C(0),
+    0x3000237: H(0x13F), 0x300006f: H(0x142), 0x300023c: 1696, 0x300023e: "drop", 0x3000241: "drop", 0x300024c: "drop", 0x3000250: C(0),
     0x3000257: C(0x41200000), 0x3000070: C(0x41200000),
     # pkg 0x80: particles
     0x80000008: 1600, 0x80000009: 1601, 0x8000000c: 1604, 0x80000019: 1619, 0x80000022: 1627, 0x8000002b: "drop",
@@ -55,7 +55,7 @@ MAP = {
     0x3000074: "drop", 0x3000073: H(0x10D), 0x10000fe: C(0), 0x3000216: H(0x128), 0x40001f3: "drop", 0x300011c: "drop",
     0x300016d: "drop", 0x300016e: "drop", 0x1000142: C(0), 0x30001c2: H(0x111), 0x30001c3: C(0), 0x30001c4: H(0x112),
     0x30001c5: H(0x113), 0x30001c6: H(0x114), 0x3000179: H(0x119), 0x3000182: H(0x13A), 0x1000044: "drop",
-    0x10000c9: H(0x105), 0x3000103: "drop", 0x1000133: 1313, 0x100015d: 1379, 0x100015e: 1380, 0x30001d0: "drop",
+    0x10000c9: H(0x105), 0x3000103: "drop", 0x1000133: 1313, 0x100015d: H(0x140), 0x100015e: H(0x141), 0x30001d0: "drop",
     0x30001d1: H(0x121), 0x30001e1: H(0x123), 0x3000217: "drop", 0x3000218: "drop",
     0x3000219: "drop", 0x1000187: C(0), 0x1000188: C(0), 0x1000030: H(0x108), 0x1000031: H(0x109), 0x100017a: H(0x110),
     0x30001cf: "drop", 0x30000cd: "drop", 0x30000ce: "drop", 0x1000171: "drop",
@@ -211,6 +211,13 @@ def _then(nat, op):
     return f
 
 
+def _uv_scroll(c, i, a):
+    """Armageddon 0x200010D (material id, du, dv, du2, dv2, slot): MatFX UV scroll of the materials with that MK id
+    (Deception 774 takes a part instead): host op 0x23C (mkarena.inc.c ma_uv_tick). Armory's conveyor / roller belts"""
+    import mk7_conv
+    return [[mk7_conv.enc(52, 0x23C, *[c.arg(774, k, x) for k, x in enumerate(a[:5])]), {k: k + 1 for k in range(5)}, None]]
+
+
 def _facing(c, i, a):
     """Armageddon gives a random direction here; Onaga's breath then only burns by luck, so it gets his facing"""
     import mk7_conv
@@ -247,5 +254,5 @@ def _saw(c, i, a):
     fk = _helper(c, "r_cyrax_sliced_p", *w)
     row = env.new_row(fk, 5, 0, 0x12, "r_cyrax_sliced")
     return _seq((52, 0x12D, row, env.sound(c, 0x5702D4), env.sound(c, 0x5702D7)))
-SPECIAL = {0x10001ef: _gun, 0x1000179: _then(1426, 0x13D), 0x30001c7: _then(1230, 0x13E), 0x1000191: _blood(1454), 0x100018f: _blood(1452), 0x300012b: _facing, 0x1000003: _branch, 0x300016f: _spear, 0x30001e0: _drop_on, 0x30001cc: _ended, 0x1000106: _keep_arg(1), 0x3000002: _prop_anim, 0x10001c1: _lights, 0x30000d0: _let_go, 0x300014e: _item_model, 0x30000cc: _hand, 0x3000252: _hole,
+SPECIAL = {0x2000096: _then(925, 0x23A), 0x200010d: _uv_scroll, 0x10001ef: _gun, 0x1000179: _then(1426, 0x13D), 0x30001c7: _then(1230, 0x13E), 0x1000191: _blood(1454), 0x100018f: _blood(1452), 0x300012b: _facing, 0x1000003: _branch, 0x300016f: _spear, 0x30001e0: _drop_on, 0x30001cc: _ended, 0x1000106: _keep_arg(1), 0x3000002: _prop_anim, 0x10001c1: _lights, 0x30000d0: _let_go, 0x300014e: _item_model, 0x30000cc: _hand, 0x3000252: _hole,
            0x1000151: _bomb, 0x1000156: _saw, 0x3000005: lambda c, i, a: _seq((129, a[1])), 0x3000017: _throw(False), 0x300001a: _throw(True), 0x30000e9: _cloth}

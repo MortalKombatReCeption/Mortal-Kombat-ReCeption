@@ -13,7 +13,7 @@ set O=%REPO%\build\win\launcher
 set T=%O%\obj
 if not exist "%T%" mkdir "%T%"
 set CF=-I%GTK3_WIN%\include\gtk-3.0 -I%GTK3_WIN%\include\pango-1.0 -I%GTK3_WIN%\include -I%GTK3_WIN%\include\harfbuzz -I%GTK3_WIN%\include\cairo -I%GTK3_WIN%\include\freetype2 -I%GTK3_WIN%\include\pixman-1 -I%GTK3_WIN%\include\gdk-pixbuf-2.0 -I%GTK3_WIN%\include\libpng16 -I%GTK3_WIN%\include\webp -DLIBDEFLATE_DLL -I%GTK3_WIN%\include\atk-1.0 -I%GTK3_WIN%\include\fribidi -I%GTK3_WIN%\include\glib-2.0 -I%GTK3_WIN%\lib\glib-2.0\include
-for %%f in (launcher_ui.c launcher_core.c xiso_c.c mkda_conv.c ..\pc\mods.c) do (
+for %%f in (launcher_ui.c launcher_core.c launcher_pads.c xiso_c.c mkda_conv.c ..\pc\mods.c) do (
   %CC% -O2 -w -include "%L%\..\pc\win\pc_compat.h" %CF% -c "%L%\%%f" -o "%T%\%%~nf.o" || exit /b 1
 )
 %CC% -o "%O%\mkd_launcher.exe" "%T%\*.o" -mwindows -L%GTK3_WIN%/lib -lgtk-3 -lgdk-3 -lgdi32 -limm32 -lshell32 -lole32 -luuid -lwinmm -ldwmapi -lsetupapi -lcfgmgr32 -lhid -lwinspool -lcomctl32 -lcomdlg32 -lpangocairo-1.0 -lpangowin32-1.0 -lpango-1.0 -lcairo-gobject -lcairo -lharfbuzz -lgdk_pixbuf-2.0 -latk-1.0 -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lintl -lz || exit /b 1

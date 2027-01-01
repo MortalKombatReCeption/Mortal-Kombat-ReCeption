@@ -230,7 +230,7 @@ static int az_knocked(int p, int need_option) {
     /* a hit reaction is 0x400 (victim 0x605 / 0x60C); 0x1000 is also set on the ATTACKER during many of his own
      * attacks (0x1200), so it doesn't count (the Subway trap took attackers over the edge with it) */
     if (!(st & 0x400u) || (st & 0x1000u)) return 0;
-    return !need_option || ((float (*)(u32))0x00028E60u)(9u) > 0.0f;      /* death traps option */
+    return !need_option || getenv("MKD_FORCE_TRAPS") || ((float (*)(u32))0x00028E60u)(9u) > 0.0f;      /* death traps option (test aid MKD_FORCE_TRAPS) */
 }
 static void az_shake(float s) { ((void (*)(u32, float))0x00050510u)(3u, s); }
 /* a death trap ended the match: no FINISH HIM (FUN_00083E60 skips the finisher window while 0x620F20 bit 5 is set) */

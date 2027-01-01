@@ -126,16 +126,16 @@ def own_spear(fp):
     return hand, hip, list(DONOR_SLOTS if shuj else (0, 1, 2, 20, 24, 25, 26, 27, 28))
 
 
-def install(game, mod, button="x", inputs="back,forward", log=print, window=None):
+def install(game, mod, button="x", inputs="back,forward", log=print, window=None, mdir=None, art=None):
     """-> dict(func, ...) of the added spear move, or None when the fighter had its own already"""
     import fighters
-    mdir = fighters.mod_path(game, mod)
+    mdir = mdir or fighters.mod_path(game, mod)     # mdir: a mod folder outside the game (importer build)
     rp = os.path.join(mdir, "roster.ini")
     lines = open(rp).read().split("\n")
     get = lambda key: next((l.split("=", 1)[1].strip() for l in lines if l.split("=")[0].strip() == key), None)
     if any(l.split("=")[0].strip() == "spear" for l in lines):
         raise SystemExit("%s already has the spear" % mod)
-    art = os.path.join(game, "orig", "mkd", "art")
+    art = art or os.path.join(game, "orig", "mkd", "art")
     at = next(i for i, l in enumerate(lines) if l.split("=")[0].strip() == "name")
     own = own_spear(os.path.join(mdir, "files", get("file")))
     if own:                 # the engine only places it by fighter id: a copy needs the line, nothing else

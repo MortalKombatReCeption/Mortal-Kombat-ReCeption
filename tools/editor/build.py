@@ -31,7 +31,7 @@ sys.path.insert(0, HERE)
 
 import fighters      # noqa: E402
 
-MAX_NEW = 64              # recomp RS_MAX_NEW: new fighter ids 42..105
+MAX_NEW = 128             # recomp RS_MAX_NEW: new fighter ids 42..169
 MODULE_BUDGET = 188404 + 1  # the biggest stock fighter (Ashrah); DA Shang Tsung once crashed at ~0x1C000, cause unproven
 PICTURE_KINDS = ("head", "body", "mini", "alt")
 
@@ -345,7 +345,7 @@ def install(game, zpath, replace=False, log=print):
             rewrite_pictures(game, mid, log)
         except Exception as e:
             log("pictures not written (%s)" % e)
-    missing = [q for q in fighters.mod_requires(game, mid) if not os.path.isdir(os.path.join(mods, q))]
+    missing = [q for q in fighters.mod_requires(game, mid) if not os.path.isdir(fighters.mod_path(game, q))]
     if missing:
         log("NOTE: it needs %s, which you don't have: it stays off until they are installed" % ", ".join(missing))
     return mid
@@ -374,7 +374,7 @@ def fix_sound_clashes(game, mid, log=print):
             d = os.path.join(fighters.mod_path(game, x), "audio", bank)
             if os.path.isdir(d):
                 taken |= {int(f.split("_")[0].split(".")[0]) for f in os.listdir(d) if f.split("_")[0].split(".")[0].isdigit()}
-        new = next(k for k in range(64, 255) if k not in taken)
+        new = next(k for k in range(64, 200) if k not in taken)   # 200+: Armageddon fighters from no 32
         ext = os.path.splitext(mine)[1]
         os.rename(mine, os.path.join(os.path.dirname(mine), "%d_%s%s" % (new, A.stem, ext)))
         m.roster.set(key, str(new))
@@ -390,9 +390,8 @@ def fix_sound_clashes(game, mid, log=print):
             p = _roster_ini(game, x)
             if os.path.exists(p):
                 used |= {s for s, _ in audio.read_sounds(p)}
-        if used & set(m.roster.sounds):
-            blocks = [b for b in list(range(0x2000, 0x7000, 0x80)) + list(range(0x7200, 0x8000, 0x80))
-                      if not any(i in used for i in range(b, b + 0x80))]
+        if used & set(m.roster.sounds) or any(audio.reserved(s) for s in m.roster.sounds):
+            blocks = audio.free_blocks(used)
             if not blocks:
                 log("WARNING: no free sound ids left for its voices")
             else:
@@ -400,7 +399,7 @@ def fix_sound_clashes(game, mid, log=print):
                 m.roster.sounds = {nb + (s - vb): v for s, v in m.roster.sounds.items()}
                 m.roster.set("voice_base", "0x%x" % nb)
                 A.info.setdefault("audio", {})["block"] = nb
-                log("voice lines moved to sound ids 0x%x.. (another mod uses 0x%x..)" % (nb, vb))
+                log("voice lines moved to sound ids 0x%x.. (another mod or an importer uses 0x%x..)" % (nb, vb))
                 changed = True
     if changed:
         m.roster.save()

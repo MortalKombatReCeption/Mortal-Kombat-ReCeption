@@ -334,6 +334,62 @@ static void mp_spear_hip(u32 f, u32 obj)
     if (e) *(volatile u32 *)(obj + 0x5Cu) = mp_proc(f, e->hip);
     ((void (*)(u32, u32))0x001C12D0u)(f, obj);
 }
+/* native 52 op 0x142 (Armageddon 0x300006F, Scorpion's grab, anim frame 30): Armageddon throws the spear into the
+ * kicked-away victim and tugs him back on the chain (r_throw_speartug). Here: Deception's spear rope (emitter 0x501A,
+ * fn 0x161E50, as Mavado's hooks) hangs on the victim's object and ends at Scorpion's hand bone; the spear on his hip
+ * (startup n789, found by its desc obj +0x5C in the foreground list 0x5FF448) is hidden meanwhile. mp_frame ends it
+ * at the final kick (anim frame 94, Armageddon's reaction_xfer_him 0x199) or when the grab state 0x120C is over */
+static struct { u32 f, obj, ctl, anim, rec[16]; int on; } g_sp_grab[2];
+static u32 mp_spear_obj(u32 desc)
+{
+    u32 guard = 0;
+    for (u32 l = *(u32 *)0x005FF448u; l && guard < 512u; l = CYU(l + 4u), guard++) {
+        u32 o = CYU(l);
+        if (o && CYU(o + 0x5Cu) == desc) return o;
+    }
+    return 0;
+}
+static void mp_spear_grab(u32 f)
+{
+    const MpSpear *e = mp_spear_of(f);
+    u32 vic = CYU(0x005FE9D8u), skel = f ? CYU(f + 0x30u) : 0u;
+    if (!e || !vic || !skel) return;
+    int p = f == rs_fighter(1) ? 1 : 0;
+    if (g_sp_grab[p].on) return;
+    u32 o = mp_spear_obj(mp_proc(f, e->hip));
+    if (o) CYU(o + 8u) |= 0x40000u;                           /* hidden while it is out on the chain */
+    u32 *rec = g_sp_grab[p].rec;
+    memset(rec, 0, sizeof g_sp_grab[p].rec);
+    static u32 serial = 0x5000u;
+    rec[1] = ++serial; rec[0x1C / 4] = f;
+    u32 em = 0, pr = ((u32 (*)(u32, u32, u32, u32, u32, u32, u32, u32, u32 *))0x00138C90u)(0, 0, 100, 0x202u, 0, 0, 0x501Au, 0x00161E50u, &em);
+    g_sp_grab[p].f = f; g_sp_grab[p].obj = o; g_sp_grab[p].on = 1;
+    g_sp_grab[p].ctl = CYU(0x005FE9C4u);                      /* his controller + grab animation: the chain goes at the */
+    g_sp_grab[p].anim = g_sp_grab[p].ctl ? CYU(g_sp_grab[p].ctl + 0x2Cu) : 0u;   /* final kick (frame 94, user report) */
+    if (!pr || !em) return;
+    ((void (*)(u32, u32))0x0013B5C0u)(pr, 0x2Cu);
+    ((void (*)(u32, u32, u32))0x00138F10u)(em, vic, 0u);
+    CYU(em + 0x2B4u) = (u32)rec; CYU(em + 0x2B8u) = rec[1];
+    CYU(em + 0x288u) = 0x19u;                                 /* right hand */
+    u32 tex = ((u32 (*)(u32, const char *))0x00023800u)(((u32 (*)(u32))0x001B3050u)(skel), "ROPE");
+    if (tex) ((void (*)(u32, u32))0x0024F8A0u)(em + 0x40u, tex);
+    CYU(em + 400u) |= 2u; CYF(em + 500u) = 0.1f; CYU(em + 8u) |= 8u;
+    CYF(em + 0x294u) = 0.5f; CYF(em + 0x298u) = 0.0f; CYF(em + 0x29Cu) = 0.955f; CYF(em + 0x2A0u) = 0.94f; CYF(em + 0x2A4u) = 0.0f;
+    CYU(em + 0x284u) = 3u; CYU(em + 0x28Cu) = 1u; CYF(em + 0x28u) = -50.0f;
+    if (mp_dbg()) printf("[spear] player %d: grab, chain to the victim (emitter %x, rope texture %x, hip spear %x)\n", p + 1, em, tex, o);
+}
+static void mp_spear_grab_tick(int p)
+{
+    u32 f = g_sp_grab[p].f;
+    if (!g_sp_grab[p].on) return;
+    u32 c = g_sp_grab[p].ctl;
+    int kick = c && (CYU(c + 0x2Cu) != g_sp_grab[p].anim || CYF(c + 0x38u) >= 94.0f);
+    if (rs_fighter(p) == f && CYU(f + 0x214u) == 0x120Cu && !kick) return;
+    g_sp_grab[p].rec[1]++;                                    /* the rope emitter ends itself */
+    if (g_sp_grab[p].obj && rs_fighter(p) == f) CYU(g_sp_grab[p].obj + 8u) &= ~0x40000u;
+    if (mp_dbg()) printf("[spear] player %d: grab over, chain gone, spear back on the hip\n", p + 1);
+    g_sp_grab[p].on = 0;
+}
 static void apply_spear(void)
 {
     volatile u32 *tab = (volatile u32 *)0x003F9CF0u;
@@ -353,7 +409,7 @@ static void mp_frame(void)
     for (int p = 0; p < 2; p++) {
         if (g_mp_nback) mp_back_tick(p);
         if (g_mp_nhand) mp_hand_tick(p);
-        if (g_mp_nspear) mp_spear_tick(p);
+        if (g_mp_nspear) { mp_spear_tick(p); mp_spear_grab_tick(p); }
     }
 }
 

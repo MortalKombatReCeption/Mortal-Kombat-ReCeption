@@ -88,6 +88,15 @@ class ClipDialog(QtWidgets.QDialog):
                                  "has them. Both skeletons should start in a T-pose or standing, like the game's."))
         if not info["clips"]:
             lay.addRow("", _note("This file has no animations."))
+        sr = QtWidgets.QHBoxLayout()
+        self.st = []
+        for k in "123":
+            c = QtWidgets.QCheckBox("Style %s" % k)
+            c.setChecked(k in str(styles))
+            self.st.append(c)
+            sr.addWidget(c)
+        sr.addStretch(1)
+        lay.addRow("Second character's styles", sr)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
@@ -99,7 +108,13 @@ class ClipDialog(QtWidgets.QDialog):
         if p:
             self.music.setText(p)
 
+    def styles(self):
+        return "".join(k for k, c in zip("123", self.st) if c.isChecked())
+
     def _ok(self):
+        if not self.styles() or len(self.styles()) == 3:
+            QtWidgets.QMessageBox.warning(self, self.windowTitle(), "Give each character at least one style.")
+            return
         if self.victim is not None:
             bad = [d for d in self.directions() if d not in DIRS]
             if bad or not self.directions():
@@ -174,9 +189,17 @@ class ModelTab(QtWidgets.QWidget):
         self.alt_rm = QtWidgets.QPushButton("Remove alt costume")
         self.alt_rm.setToolTip("Remove an alternate costume made here (the main body is used for it again)")
         self.alt_rm.clicked.connect(self._remove_alt)
+        self.sk_btn = QtWidgets.QPushButton("Sidekick (2 characters)...")
+        self.sk_btn.setToolTip("Two characters in one fighter, like Noob-Smoke: pick two models (.glb / .gltf).\n"
+                               "The style button swaps them; the second character gets its own special moves,\n"
+                               "fatalities and hara-kiri (Moves tab, column Character).")
+        self.sk_btn.clicked.connect(self._sidekick)
+        self.sk_rm = QtWidgets.QPushButton("Remove sidekick")
+        self.sk_rm.setToolTip("Back to one character (the first model)")
+        self.sk_rm.clicked.connect(self._remove_sidekick)
         self.own_info = _note("")
         ol = QtWidgets.QVBoxLayout(self.own_box)
-        for a, b in ((self.rep_btn, self.orig_btn), (self.alt_btn, self.alt_rm)):
+        for a, b in ((self.rep_btn, self.orig_btn), (self.alt_btn, self.alt_rm), (self.sk_btn, self.sk_rm)):
             r = QtWidgets.QHBoxLayout()
             r.addWidget(a)
             r.addWidget(b)
@@ -200,6 +223,12 @@ class ModelTab(QtWidgets.QWidget):
         self.costume.currentIndexChanged.connect(lambda i: self.f and self.load(self.f))
         bar = QtWidgets.QHBoxLayout()
         bar.addWidget(self.costume)
+        self.who = QtWidgets.QComboBox()
+        self.who.addItems(["First character", "Second character"])
+        self.who.setToolTip("Sidekick fighters: which of the two characters the preview shows")
+        self.who.currentIndexChanged.connect(self._who_changed)
+        self.who.hide()
+        bar.addWidget(self.who)
         bar.addWidget(self.play)
         bar.addWidget(self.slider, 1)
         bar.addWidget(self.label)
@@ -312,7 +341,18 @@ class ModelTab(QtWidgets.QWidget):
         ci = MT.costume_info(self.game, self.f.mod) if self.f else {"models": {}}
         self.orig_btn.setEnabled(bool(ci["models"]))
         self.alt_rm.setEnabled(bool(ci.get("alt_made")))
+        import sidekick
+        try:
+            sk = sidekick.info(self.game, self.f.mod) if self.f else None
+        except Exception:
+            sk = None
+        self.sk_rm.setEnabled(bool(sk))
+        self.who.setVisible(bool(sk))
+        if not sk and self.who.currentIndex():
+            self.who.setCurrentIndex(0)
         t = []
+        if sk:
+            t.append("Sidekick fighter: %s + %s" % (os.path.basename(sk.get("first", "?")), os.path.basename(sk.get("second", "?"))))
         for c, lab in (("main", "Model"), ("alt", "Alternate costume model")):
             if ci["models"].get(c):
                 t.append("%s: %s" % (lab, os.path.basename(ci["models"][c])))
@@ -423,7 +463,19 @@ class ModelTab(QtWidgets.QWidget):
             which = {both: cos, main: ["main"], alt: ["alt"]}.get(b.clickedButton())
             if not which:
                 return
-        self._run("Replace model", lambda log: MT.replace_model(self.game, self.f.mod, p, which, log=log),
+        char = 1
+        sk = MT._editor_json(self.game, self.f.mod)[1].get("sidekick")
+        if sk:                                  # two characters in one body: which one is this model?
+            b = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Question, "Replace model",
+                                      "This fighter is two characters. Which one is %s?" % os.path.basename(p), parent=self)
+            c1 = b.addButton("First (%s)" % os.path.splitext(os.path.basename(sk.get("first", "")))[0], QtWidgets.QMessageBox.AcceptRole)
+            c2 = b.addButton("Second (%s)" % os.path.splitext(os.path.basename(sk.get("second", "")))[0], QtWidgets.QMessageBox.AcceptRole)
+            b.addButton(QtWidgets.QMessageBox.Cancel)
+            b.exec()
+            char = {c1: 1, c2: 2}.get(b.clickedButton())
+            if not char:
+                return
+        self._run("Replace model", lambda log: MT.replace_model(self.game, self.f.mod, p, which, log=log, character=char),
                   "New model: %s" % os.path.basename(p))
 
     def _reset_model(self):
@@ -461,6 +513,35 @@ class ModelTab(QtWidgets.QWidget):
         if self._run("Alternate costume model", lambda log: MT.replace_model(self.game, self.f.mod, p, ["alt"], log=log),
                      "Alternate costume: %s" % os.path.basename(p)):
             self.costume.setCurrentIndex(1)
+
+    def _who_changed(self, i):
+        import viewer
+        viewer.PARTNER = i
+        if self.f:
+            self.load(self.f)
+
+    def _sidekick(self):
+        import sidekick
+        ci = MT.costume_info(self.game, self.f.mod)
+        try:
+            sk = sidekick.info(self.game, self.f.mod) or {}
+        except Exception:
+            sk = {}
+        d = SidekickDialog(self, sk.get("first") or ci["models"].get("main") or "", sk.get("second") or "", sk.get("styles", "2"))
+        if d.exec() != QtWidgets.QDialog.Accepted:
+            return
+        first, second, styles = d.first.text().strip(), d.second.text().strip(), d.styles()
+        self._run("Sidekick", lambda log: sidekick.make(self.game, self.f.mod, first, second, styles, log=log),
+                  "Sidekick fighter: %s + %s (style %s = the second character)"
+                  % (os.path.basename(first), os.path.basename(second), ", ".join(styles)))
+
+    def _remove_sidekick(self):
+        import sidekick
+        if QtWidgets.QMessageBox.question(self, "Remove sidekick",
+                                          "Make %s one character again (the first model)? The second character's "
+                                          "own moves are removed." % self.f.name) != QtWidgets.QMessageBox.Yes:
+            return
+        self._run("Remove sidekick", lambda log: sidekick.remove(self.game, self.f.mod, log=log), "One character again")
 
     def _remove_alt(self):
         if QtWidgets.QMessageBox.question(self, "Remove alt costume",
@@ -537,3 +618,42 @@ class ModelTab(QtWidgets.QWidget):
                 return
         self._run("Fatality", lambda log: MT.remove_fatality(self.game, self.f.mod, int(k), log=log),
                   "Fatality %s is back to what it was" % k)
+
+
+class SidekickDialog(QtWidgets.QDialog):
+    """two models for a sidekick fighter (the first one starts the fight)"""
+    def __init__(self, parent, first, second, styles="2"):
+        super().__init__(parent)
+        self.setWindowTitle("Sidekick: two characters in one fighter")
+        lay = QtWidgets.QFormLayout(self)
+        lay.addRow(_note("Like Noob-Smoke: both characters fight as one fighter. Each fighting style belongs to one of "
+                         "them, and the style button swaps to the other character when it changes onto one of its "
+                         "styles. Both models are rigged onto this fighter's skeleton and share its animations. Give "
+                         "the second character its own special moves, fatalities and hara-kiri in the Moves tab "
+                         "(column Character)."))
+        self.first, self.second = QtWidgets.QLineEdit(first), QtWidgets.QLineEdit(second)
+        for lab, ed in (("First character (starts the fight)", self.first), ("Second character", self.second)):
+            b = QtWidgets.QPushButton("Browse...")
+            b.clicked.connect(lambda _=False, e=ed: self._browse(e))
+            r = QtWidgets.QHBoxLayout()
+            r.addWidget(ed, 1)
+            r.addWidget(b)
+            lay.addRow(lab, r)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        lay.addRow(bb)
+        self.resize(640, 0)
+
+    def _browse(self, ed):
+        p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Model", os.path.dirname(ed.text()) or os.path.expanduser("~"), MODELS)
+        if p:
+            ed.setText(p)
+
+    def _ok(self):
+        for ed in (self.first, self.second):
+            p = ed.text().strip()
+            if not p.lower().endswith((".glb", ".gltf")) or not os.path.isfile(p):
+                QtWidgets.QMessageBox.warning(self, self.windowTitle(), "Pick two .glb / .gltf models that exist.")
+                return
+        self.accept()
